@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { createOrder, getOrder, forwardOrder } from "../store";
@@ -52,13 +52,27 @@ export function CheckoutPage() {
   const { items, cartTotal, clearCart } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const payParam = searchParams.get("pay");
   const [name, setName] = useState(user?.name || "");
   const [mobile, setMobile] = useState(user?.mobile || "");
   const [address, setAddress] = useState("");
   const [pincode, setPincode] = useState("");
-  const [payment, setPayment] = useState("COD");
+  const [payment, setPayment] = useState(payParam === "online" ? "ONLINE" : "COD");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Footer ke UPI / COD badge se aane par sahi payment option pehle se select ho
+  // aur page seedha payment section par scroll ho jaye.
+  useEffect(() => {
+    if (payParam === "online") setPayment("ONLINE");
+    else if (payParam === "cod") setPayment("COD");
+    else return;
+    const t = setTimeout(() => {
+      document.getElementById("payment-section")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 200);
+    return () => clearTimeout(t);
+  }, [payParam]);
 
   if (items.length === 0) {
     return (
@@ -225,7 +239,7 @@ export function CheckoutPage() {
               placeholder="6-digit pincode"
               inputMode="numeric"
             />
-            <div>
+            <div id="payment-section">
               <span className="text-xs font-semibold text-gray-600">Payment</span>
               <div className="mt-1 grid grid-cols-2 gap-2">
                 {PAYMENT_OPTIONS.map((p) => (

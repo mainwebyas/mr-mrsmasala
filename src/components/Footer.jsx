@@ -189,13 +189,13 @@ export default function Footer() {
             </nav>
             <div className="mt-6">
               <h5 className="text-white text-xs font-bold uppercase tracking-widest mb-2">Payment Methods</h5>
-              <div className="flex gap-1 flex-wrap opacity-80">
-                <span className="bg-[#3395FF] text-white text-[9px] font-bold px-2 py-1 rounded">RAZORPAY</span>
-                <span className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded">VISA</span>
-                <span className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded">MC</span>
-                <span className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded">RUPAY</span>
-                <span className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded">UPI</span>
-                <span className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded">COD</span>
+              <div className="flex gap-1 flex-wrap">
+                <Link to="/checkout" title="Razorpay — UPI / Card / Netbanking se pay karein" className="bg-[#3395FF] text-white text-[9px] font-bold px-2 py-1 rounded hover:brightness-110 transition">RAZORPAY</Link>
+                <Link to="/checkout" title="Visa card se pay karein" className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded hover:bg-gray-200 transition">VISA</Link>
+                <Link to="/checkout" title="Mastercard se pay karein" className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded hover:bg-gray-200 transition">MC</Link>
+                <Link to="/checkout" title="RuPay card se pay karein" className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded hover:bg-gray-200 transition">RUPAY</Link>
+                <Link to="/checkout" title="UPI se pay karein" className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded hover:bg-gray-200 transition">UPI</Link>
+                <Link to="/checkout" title="Cash on Delivery — delivery par paisa dein" className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded hover:bg-gray-200 transition">COD</Link>
               </div>
             </div>
           </div>

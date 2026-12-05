@@ -189,9 +189,13 @@ export default function Footer() {
             </nav>
             <div className="mt-6">
               <h5 className="text-white text-xs font-bold uppercase tracking-widest mb-2">Payment Methods</h5>
-              <div className="flex gap-2 flex-wrap">
-                <Link to="/checkout?pay=online" title="UPI / Card / Netbanking — online payment" className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2.5 py-1 rounded ring-1 ring-white/30 hover:bg-gray-200 hover:ring-white transition">UPI</Link>
-                <Link to="/checkout?pay=cod" title="Cash on Delivery — delivery par paisa dein" className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2.5 py-1 rounded ring-1 ring-white/30 hover:bg-gray-200 hover:ring-white transition">COD</Link>
+              <div className="flex gap-1.5 flex-wrap">
+                <Link to="/checkout?pay=online" title="Razorpay — UPI / Card / Netbanking se pay karein" className="bg-[#3395FF] text-white text-[9px] font-bold px-2 py-1 rounded ring-1 ring-white/30 hover:brightness-110 transition">RAZORPAY</Link>
+                <Link to="/checkout?pay=online" title="Visa card se pay karein" className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded ring-1 ring-white/30 hover:bg-gray-200 hover:ring-white transition">VISA</Link>
+                <Link to="/checkout?pay=online" title="Mastercard se pay karein" className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded ring-1 ring-white/30 hover:bg-gray-200 hover:ring-white transition">MC</Link>
+                <Link to="/checkout?pay=online" title="RuPay card se pay karein" className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded ring-1 ring-white/30 hover:bg-gray-200 hover:ring-white transition">RUPAY</Link>
+                <Link to="/checkout?pay=online" title="UPI se pay karein" className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded ring-1 ring-white/30 hover:bg-gray-200 hover:ring-white transition">UPI</Link>
+                <Link to="/checkout?pay=cod" title="Cash on Delivery — delivery par paisa dein" className="bg-white text-[#1a1a1a] text-[9px] font-bold px-2 py-1 rounded ring-1 ring-white/30 hover:bg-gray-200 hover:ring-white transition">COD</Link>
               </div>
             </div>
           </div>

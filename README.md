@@ -31,9 +31,10 @@ Environment variables ke liye `.env.example` ko `.env` me copy karo:
 cp .env.example .env
 ```
 
-> **Note:** Vercel ke `/api` functions `npm run dev` me nahi chalte. Payment local me
-> test karne ke liye ya to `vercel dev` use karo, ya `.env` me
-> `VITE_PAYMENTS_API_URL=https://<your-site>.vercel.app` daal do (deployed API use hoga).
+> **Note:** Local `npm run dev` / `npm run preview` me `/api/create-order` aur
+> `/api/verify-payment` built-in plugin se chalte hain — bas `.env` me
+> `RAZORPAY_KEY_ID` aur `RAZORPAY_KEY_SECRET` daal do. (Production me yehi functions
+> Vercel par chalte hain.)
 
 ---
 
@@ -43,6 +44,12 @@ Payment ke 2 hisse hote hain: **order create** (`/api/create-order`) aur
 **signature verify** (`/api/verify-payment`). Amount server par calculate hota hai,
 aur signature HMAC-SHA256 se verify hota hai — isliye client se amount ya
 "payment ho gaya" claim pe bharosa nahi kiya jata.
+
+Checkout par 4 options hain — **Razorpay** (UPI / Card / Netbanking / Wallet),
+**UPI**, **Cards** (Visa / Mastercard / RuPay) aur **Cash on Delivery**. Teeno online
+options Razorpay checkout hi kholte hain; UPI/Cards select karne par wahi method
+Razorpay me sabse pehle dikhti hai. Footer ke badges bhi `?pay=online|upi|card|cod`
+se sahi option select karte hain.
 
 ### 1. Razorpay keys lo
 

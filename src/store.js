@@ -116,7 +116,9 @@ export function getOrder(id) {
 // Order ke payment mode ko friendly label me badalta hai.
 export function paymentLabel(payment) {
   if (payment === "COD") return "Cash on Delivery";
-  if (payment === "ONLINE" || payment === "UPI") return "Online Payment";
+  if (payment === "UPI") return "UPI (Razorpay)";
+  if (payment === "CARD") return "Card — Visa / Mastercard / RuPay (Razorpay)";
+  if (payment === "ONLINE") return "Razorpay — UPI / Card / Netbanking";
   return payment || "—";
 }
 

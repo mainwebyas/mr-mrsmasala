@@ -44,9 +44,46 @@ function Field({ label, ...props }) {
 }
 
 const PAYMENT_OPTIONS = [
+  { id: "ONLINE", label: "Razorpay", hint: "UPI / Card / Netbanking / Wallet" },
+  { id: "UPI", label: "UPI", hint: "GPay / PhonePe / Paytm" },
+  { id: "CARD", label: "Cards", hint: "Visa / Mastercard / RuPay" },
   { id: "COD", label: "Cash on Delivery", hint: "Delivery par paisa dein" },
-  { id: "ONLINE", label: "Online Payment", hint: "UPI / Card / Netbanking" },
 ];
+
+// Footer ke badge (`?pay=...`) se checkout ka payment option select hota hai.
+const PAY_PARAM_TO_METHOD = {
+  online: "ONLINE",
+  upi: "UPI",
+  card: "CARD",
+  cod: "COD",
+};
+
+// Razorpay checkout me chuni hui method sabse pehle dikhane ke liye config.
+function methodConfig(mode) {
+  if (mode === "UPI") {
+    return {
+      display: {
+        blocks: {
+          upi: { name: "Pay using UPI", instruments: [{ method: "upi" }] },
+        },
+        sequence: ["block.upi"],
+        preferences: { show_default_blocks: true },
+      },
+    };
+  }
+  if (mode === "CARD") {
+    return {
+      display: {
+        blocks: {
+          card: { name: "Pay using Card", instruments: [{ method: "card" }] },
+        },
+        sequence: ["block.card"],
+        preferences: { show_default_blocks: true },
+      },
+    };
+  }
+  return null;
+}
 
 export function CheckoutPage() {
   const { items, cartTotal, clearCart } = useCart();
@@ -58,16 +95,16 @@ export function CheckoutPage() {
   const [mobile, setMobile] = useState(user?.mobile || "");
   const [address, setAddress] = useState("");
   const [pincode, setPincode] = useState("");
-  const [payment, setPayment] = useState(payParam === "online" ? "ONLINE" : "COD");
+  const [payment, setPayment] = useState(PAY_PARAM_TO_METHOD[payParam] || "COD");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Footer ke UPI / COD badge se aane par sahi payment option pehle se select ho
-  // aur page seedha payment section par scroll ho jaye.
+  // Footer ke Razorpay / UPI / Card / COD badge se aane par sahi payment option
+  // pehle se select ho aur page seedha payment section par scroll ho jaye.
   useEffect(() => {
-    if (payParam === "online") setPayment("ONLINE");
-    else if (payParam === "cod") setPayment("COD");
-    else return;
+    const method = PAY_PARAM_TO_METHOD[payParam];
+    if (!method) return;
+    setPayment(method);
     const t = setTimeout(() => {
       document.getElementById("payment-section")?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 200);
@@ -109,7 +146,7 @@ export function CheckoutPage() {
   };
 
   // Online — Razorpay checkout kholta hai, verify hone ke baad order banata hai.
-  const payOnline = async () => {
+  const payOnline = async (mode = "ONLINE") => {
     const res = await fetch(api("/api/create-order"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -135,8 +172,10 @@ export function CheckoutPage() {
         description: `Order — ${items.length} item${items.length > 1 ? "s" : ""}`,
         order_id: data.orderId,
         prefill: { name: name.trim(), contact: mobile.trim(), email: user?.email || "" },
-        notes: { address: address.trim(), pincode: pincode.trim() },
+        notes: { address: address.trim(), pincode: pincode.trim(), mode },
         theme: { color: "#16a34a" },
+        // UPI / Card select kiya ho to Razorpay me wahi option sabse pehle dikhe.
+        ...(methodConfig(mode) ? { config: methodConfig(mode) } : {}),
         handler: async (response) => {
           try {
             const vres = await fetch(api("/api/verify-payment"), {
@@ -155,7 +194,7 @@ export function CheckoutPage() {
               mobile,
               address,
               pincode,
-              payment: "ONLINE",
+              payment: mode,
               paymentId: vdata.paymentId,
             });
             forwardOrder(created);
@@ -195,7 +234,7 @@ export function CheckoutPage() {
 
     setBusy(true);
     try {
-      await payOnline();
+      await payOnline(payment);
     } catch (err) {
       setError(err.message || "Payment me problem aayi. Dobara try karo.");
     } finally {
@@ -258,9 +297,9 @@ export function CheckoutPage() {
                   </button>
                 ))}
               </div>
-              {payment === "ONLINE" && (
+              {payment !== "COD" && (
                 <p className="mt-2 text-[11px] text-gray-500 flex items-center gap-1.5">
-                  <span>🔒</span> Razorpay dwara secure payment — UPI, Credit/Debit Card, Netbanking.
+                  <span>🔒</span> Razorpay dwara secure payment — UPI, Credit/Debit Card, Netbanking, Wallet.
                 </p>
               )}
             </div>
@@ -323,7 +362,13 @@ export function OrderSuccessPage() {
   }
 
   const paymentLabel =
-    order.payment === "COD" ? "Cash on Delivery" : "Online (Razorpay)";
+    order.payment === "COD"
+      ? "Cash on Delivery"
+      : order.payment === "UPI"
+        ? "UPI (Razorpay)"
+        : order.payment === "CARD"
+          ? "Card (Razorpay)"
+          : "Online (Razorpay)";
 
   return (
     <section className="pt-[124px] lg:pt-[148px] bg-gray-50 min-h-screen">

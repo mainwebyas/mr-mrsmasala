@@ -72,21 +72,21 @@ export default function Footer() {
               {newsMsg.text}
             </p>
           )}
-          <div className="flex items-center gap-2 text-xs">
-            <span className="hidden lg:inline text-[#a8a8a8]">Follow:</span>
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+            <span className="text-white font-bold text-xs uppercase tracking-wider">Follow Us:</span>
             {siteConfig.links.instagram && (
-              <a href={siteConfig.links.instagram} target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Instagram" className="w-8 h-8 bg-[#2a2a2a] hover:bg-[#16a34a] rounded-full flex items-center justify-center text-white transition-colors">
-                <Instagram className="w-3.5 h-3.5" />
+              <a href={siteConfig.links.instagram} target="_blank" rel="noopener noreferrer" title="Instagram par follow karein" aria-label="Instagram" className="flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-gradient-to-r from-[#833ab4] via-[#fd1d1d] to-[#fcb045] text-white font-bold shadow-md shadow-pink-500/30 ring-1 ring-white/20 hover:scale-105 hover:brightness-110 transition-all">
+                <Instagram className="w-4 h-4" /> Instagram
               </a>
             )}
             {siteConfig.links.facebook && (
-              <a href={siteConfig.links.facebook} target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Facebook" className="w-8 h-8 bg-[#2a2a2a] hover:bg-[#16a34a] rounded-full flex items-center justify-center text-white transition-colors">
-                <Facebook className="w-3.5 h-3.5" />
+              <a href={siteConfig.links.facebook} target="_blank" rel="noopener noreferrer" title="Facebook par follow karein" aria-label="Facebook" className="flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#1877F2] text-white font-bold shadow-md shadow-blue-500/30 ring-1 ring-white/20 hover:scale-105 hover:brightness-110 transition-all">
+                <Facebook className="w-4 h-4" /> Facebook
               </a>
             )}
             {siteConfig.links.youtube && (
-              <a href={siteConfig.links.youtube} target="_blank" rel="noopener noreferrer" title="YouTube" aria-label="YouTube" className="w-8 h-8 bg-[#2a2a2a] hover:bg-[#16a34a] rounded-full flex items-center justify-center text-white transition-colors">
-                <Youtube className="w-3.5 h-3.5" />
+              <a href={siteConfig.links.youtube} target="_blank" rel="noopener noreferrer" title="YouTube channel dekhein" aria-label="YouTube" className="flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#FF0000] text-white font-bold shadow-md shadow-red-500/30 ring-1 ring-white/20 hover:scale-105 hover:brightness-110 transition-all">
+                <Youtube className="w-4 h-4" /> YouTube
               </a>
             )}
           </div>

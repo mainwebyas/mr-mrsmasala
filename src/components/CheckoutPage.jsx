@@ -3,8 +3,18 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { createOrder, getOrder, forwardOrder } from "../store";
+import { ShieldCheck, Truck, LockKeyhole } from "lucide-react";
 
 const RAZORPAY_SRC = "https://checkout.razorpay.com/v1/checkout.js";
+
+function readSavedPin() {
+  try {
+    const v = localStorage.getItem("os_pincode") || "";
+    return /^\d{6}$/.test(v) ? v : "";
+  } catch {
+    return "";
+  }
+}
 
 // Backend API base. Vercel par same-origin `/api/*` serverless functions hote hain.
 // Local `npm run dev` me Vercel functions nahi chalte, isliye testing ke liye
@@ -114,7 +124,7 @@ export function CheckoutPage() {
   const [name, setName] = useState(user?.name || "");
   const [mobile, setMobile] = useState(user?.mobile || "");
   const [address, setAddress] = useState("");
-  const [pincode, setPincode] = useState("");
+  const [pincode, setPincode] = useState(readSavedPin);
   const [payment, setPayment] = useState(PAY_PARAM_TO_METHOD[payParam] || "COD");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -350,6 +360,20 @@ export function CheckoutPage() {
                       ? `Card se Pay Karo ₹${grandTotal}`
                       : `Pay Online ₹${grandTotal}`}
             </button>
+            <div className="rounded-xl border border-green-100 bg-green-50/60 px-3 py-3 grid grid-cols-3 gap-2 text-center">
+              <div className="flex flex-col items-center gap-1">
+                <LockKeyhole className="w-4 h-4 text-[#16a34a]" />
+                <span className="text-[10px] font-semibold text-gray-600 leading-tight">100% Secure Payments</span>
+              </div>
+              <div className="flex flex-col items-center gap-1">
+                <ShieldCheck className="w-4 h-4 text-[#16a34a]" />
+                <span className="text-[10px] font-semibold text-gray-600 leading-tight">Razorpay Protected</span>
+              </div>
+              <div className="flex flex-col items-center gap-1">
+                <Truck className="w-4 h-4 text-[#16a34a]" />
+                <span className="text-[10px] font-semibold text-gray-600 leading-tight">COD Available</span>
+              </div>
+            </div>
           </form>
 
           <div className="bg-white rounded-2xl border border-gray-100 p-6 h-fit">
@@ -372,6 +396,10 @@ export function CheckoutPage() {
                 <span>₹{grandTotal}</span>
               </div>
             </div>
+            <p className="mt-3 pt-3 border-t border-gray-100 text-[11px] text-gray-500 flex items-start gap-1.5">
+              <Truck className="w-4 h-4 text-[#16a34a] flex-shrink-0" />
+              <span>Order confirm hone ke baad 24–48 hours me dispatch · Delivery 3–5 working days.</span>
+            </p>
           </div>
         </div>
       </div>

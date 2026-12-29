@@ -1,6 +1,18 @@
 import useScrollReveal from "../hooks/useScrollReveal";
 import { trustCards } from "../data";
-import { Check } from "lucide-react";
+import {
+  Check,
+  Factory,
+  BadgeCheck,
+  Wheat,
+  ClipboardCheck,
+  FlaskConical,
+  PackageCheck,
+  Truck,
+  MessageCircle,
+} from "lucide-react";
+
+const trustIcons = [Factory, BadgeCheck, Wheat, ClipboardCheck, FlaskConical, PackageCheck, Truck, MessageCircle];
 
 export default function WhyUs() {
   const ref = useScrollReveal();
@@ -24,18 +36,21 @@ export default function WhyUs() {
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {trustCards.map((card, i) => (
-            <div
-              key={i}
-              className="bg-white p-7 rounded-2xl border border-gray-100 text-center hover:border-green-200 hover:shadow-xl transition-all duration-300 group"
-            >
-              <div className="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-5 group-hover:bg-green-100 transition-colors text-3xl group-hover:scale-110 transition-transform duration-300">
-                {card.icon}
+          {trustCards.map((card, i) => {
+            const Icon = trustIcons[i % trustIcons.length];
+            return (
+              <div
+                key={i}
+                className="bg-white p-7 rounded-2xl border border-gray-100 text-center hover:border-[#d4a437]/50 hover:shadow-xl transition-all duration-300 group"
+              >
+                <div className="w-16 h-16 bg-gradient-to-br from-green-50 to-[#fbf7ef] border border-green-100 rounded-2xl flex items-center justify-center mx-auto mb-5 group-hover:border-[#d4a437] group-hover:scale-110 transition-all duration-300">
+                  <Icon className="w-7 h-7 text-[#16a34a]" />
+                </div>
+                <h3 className="font-semibold text-gray-900 mb-2 text-[15px]">{card.title}</h3>
+                <p className="text-sm text-gray-400 leading-relaxed">{card.desc}</p>
               </div>
-              <h3 className="font-semibold text-gray-900 mb-2 text-[15px]">{card.title}</h3>
-              <p className="text-sm text-gray-400 leading-relaxed">{card.desc}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         <div className="mt-16 bg-white rounded-2xl border border-gray-100 p-8 sm:p-10">

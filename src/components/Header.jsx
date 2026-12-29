@@ -283,6 +283,7 @@ export default function Header() {
         <div className="max-w-[1440px] mx-auto px-4 h-10 flex items-center gap-6 text-xs font-medium text-[#555]">
           <a href="/" onClick={handleHome} className="hover:text-[#16a34a] cursor-pointer">Home</a>
           <Link to="/products" className="hover:text-[#16a34a]">Shop</Link>
+          <Link to="/recipes" className="hover:text-[#16a34a]">Recipes</Link>
           <a href="#categories" onClick={(e) => handleHashNav(e, "categories")} className="hover:text-[#16a34a] cursor-pointer">Categories</a>
           <a href="#why-us" onClick={(e) => handleHashNav(e, "why-us")} className="hover:text-[#16a34a] cursor-pointer">Why Us</a>
           <a href="#testimonials" onClick={(e) => handleHashNav(e, "testimonials")} className="hover:text-[#16a34a] cursor-pointer">Reviews</a>
@@ -308,6 +309,7 @@ export default function Header() {
             <div className="border-t border-gray-100 pt-3 space-y-1">
               <a href="/" onClick={handleHome} className="block py-2.5 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg">Home</a>
               <Link to="/products" onClick={() => setMobile(false)} className="block py-2.5 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg">Shop</Link>
+              <Link to="/recipes" onClick={() => setMobile(false)} className="block py-2.5 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg">Recipes</Link>
               <a href="#categories" onClick={(e) => handleHashNav(e, "categories")} className="block py-2.5 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg">Categories</a>
               <a href="#why-us" onClick={(e) => handleHashNav(e, "why-us")} className="block py-2.5 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg">Why Us</a>
               <a href="#testimonials" onClick={(e) => handleHashNav(e, "testimonials")} className="block py-2.5 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg">Reviews</a>

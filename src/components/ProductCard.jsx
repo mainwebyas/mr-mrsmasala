@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
-import { ShoppingCart, Heart, Minus, Plus, Check, MessageCircle, Star, Eye } from "lucide-react";
+import { ShoppingCart, Heart, Minus, Plus, Check, MessageCircle, Eye, ShieldCheck, FlaskConical } from "lucide-react";
 
 export default function ProductCard({ product }) {
   const { addItem, items } = useCart();
@@ -28,6 +28,8 @@ export default function ProductCard({ product }) {
             <img
               src={product.image}
               alt={product.name}
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
             />
           ) : (
@@ -69,14 +71,14 @@ export default function ProductCard({ product }) {
             {product.name}
           </h3>
         </Link>
-        {/* Stars - XStore */}
-        <div className="flex items-center gap-1 mt-1.5">
-          <div className="flex text-[#ffb800]">
-            {[...Array(5)].map((_, i) => (
-              <Star key={i} className="w-3 h-3 fill-[#ffb800] text-[#ffb800]" />
-            ))}
-          </div>
-          <span className="text-xs text-gray-400">(24)</span>
+        {/* Trust badges */}
+        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#166534] bg-green-50 border border-green-100 rounded-full px-2 py-0.5">
+            <ShieldCheck className="w-3 h-3" /> 100% Pure
+          </span>
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#8a6a2f] bg-[#fbf7ef] border border-[#eadfc8] rounded-full px-2 py-0.5">
+            <FlaskConical className="w-3 h-3" /> Lab Tested
+          </span>
         </div>
 
         {/* Price - XStore */}

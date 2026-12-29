@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { siteConfig } from "../data";
-import { MapPin, Phone, Mail, Instagram, Facebook, Youtube } from "lucide-react";
+import { MapPin, Phone, Mail, Instagram, Facebook, Youtube, Leaf, FlaskConical, BadgeCheck, ShieldCheck } from "lucide-react";
 
 const NEWS_KEY = "os_newsletter";
 
@@ -161,6 +161,9 @@ export default function Footer() {
               <Link to="/products" className="block hover:text-white transition-colors">
                 All Products
               </Link>
+              <Link to="/recipes" className="block hover:text-white transition-colors">
+                Recipes
+              </Link>
               <Link to="/terms" className="block hover:text-white transition-colors">
                 Terms of Service
               </Link>
@@ -199,6 +202,24 @@ export default function Footer() {
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Trust strip */}
+      <div className="border-t border-[#2a2a2a] bg-[#202020]">
+        <div className="max-w-[1440px] mx-auto px-4 py-5 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-[#c9c9c9]">
+          <span className="inline-flex items-center gap-2">
+            <Leaf className="w-4 h-4 text-[#22c55e]" /> 100% Pure &amp; Organic
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <FlaskConical className="w-4 h-4 text-[#22c55e]" /> Lab Tested Batches
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <BadgeCheck className="w-4 h-4 text-[#22c55e]" /> FSSAI Certified
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#22c55e]" /> 100% Secure Payments
+          </span>
         </div>
       </div>
 

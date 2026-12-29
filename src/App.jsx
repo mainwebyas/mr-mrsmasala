@@ -8,6 +8,8 @@ import Hero from "./components/Hero";
 import Categories from "./components/Categories";
 import Features from "./components/Features";
 import WhyUs from "./components/WhyUs";
+import OurStory from "./components/OurStory";
+import RecipesPage from "./components/RecipesPage";
 import Testimonials from "./components/Testimonials";
 import Contact from "./components/Contact";
 import ProductsPage from "./components/ProductsPage";
@@ -51,6 +53,7 @@ function Home() {
       <Features />
       <Categories />
       <ProductsPage />
+      <OurStory />
       <WhyUs />
       <Testimonials />
       <Contact />
@@ -82,6 +85,7 @@ const DEFAULT_TITLE = "Mr & Mrs Masala | 100% Pure Organic Indian Spices";
 const ROUTE_TITLES = {
   "/": DEFAULT_TITLE,
   "/products": "All Products | Mr & Mrs Masala",
+  "/recipes": "Recipes | Mr & Mrs Masala Kitchen",
   "/shipping": "Shipping Policy | Mr & Mrs Masala",
   "/terms": "Terms of Service | Mr & Mrs Masala",
   "/privacy-policy": "Privacy Policy | Mr & Mrs Masala",
@@ -115,6 +119,7 @@ function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/products" element={<ProductsPage />} />
+              <Route path="/recipes" element={<RecipesPage />} />
               <Route path="/product/:slug" element={<ProductDetail />} />
               <Route path="/shipping" element={<ShippingPage />} />
               <Route path="/terms" element={<TermsPage />} />

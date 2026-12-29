@@ -13,21 +13,41 @@ const API_BASE = String(import.meta.env.VITE_PAYMENTS_API_URL || "").replace(/\/
 const api = (path) => `${API_BASE}${path}`;
 
 // Razorpay checkout script ko ek hi baar load karta hai.
+// Agar load fail ho jaye to script tag hata dete hain taaki agla click dobara
+// fresh try kar sake (warna button hamesha "Payment ho raha hai..." par atak jata hai).
 function loadRazorpay() {
   return new Promise((resolve, reject) => {
     if (window.Razorpay) return resolve();
-    const existing = document.querySelector(`script[src="${RAZORPAY_SRC}"]`);
-    if (existing) {
-      existing.addEventListener("load", () => resolve());
-      existing.addEventListener("error", () => reject(new Error("Payment window load nahi hua.")));
-      return;
+    let script = document.querySelector(`script[src="${RAZORPAY_SRC}"]`);
+    const cleanup = () => {
+      script.removeEventListener("load", onLoad);
+      script.removeEventListener("error", onError);
+      clearTimeout(timer);
+    };
+    const fail = (msg) => {
+      cleanup();
+      script.remove();
+      reject(new Error(msg));
+    };
+    const onLoad = () => {
+      cleanup();
+      if (window.Razorpay) resolve();
+      else {
+        script.remove();
+        reject(new Error("Payment window load nahi hua. Dobara try karo."));
+      }
+    };
+    const onError = () => fail("Payment window load nahi hua. Internet check karke dobara try karo.");
+    const timer = setTimeout(() => fail("Payment window load nahi hua. Internet check karke dobara try karo."), 15000);
+
+    if (!script) {
+      script = document.createElement("script");
+      script.src = RAZORPAY_SRC;
+      script.async = true;
+      document.body.appendChild(script);
     }
-    const s = document.createElement("script");
-    s.src = RAZORPAY_SRC;
-    s.async = true;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error("Payment window load nahi hua. Internet check karo."));
-    document.body.appendChild(s);
+    script.addEventListener("load", onLoad);
+    script.addEventListener("error", onError);
   });
 }
 
@@ -110,6 +130,12 @@ export function CheckoutPage() {
     }, 200);
     return () => clearTimeout(t);
   }, [payParam]);
+
+  // Razorpay script pehle se load kar lo taaki payment popup turant khule.
+  // Fail hone par loadRazorpay script hata deta hai, aur click par dobara try hota hai.
+  useEffect(() => {
+    if (items.length > 0) loadRazorpay().catch(() => {});
+  }, [items.length]);
 
   if (items.length === 0) {
     return (
@@ -299,7 +325,12 @@ export function CheckoutPage() {
               </div>
               {payment !== "COD" && (
                 <p className="mt-2 text-[11px] text-gray-500 flex items-center gap-1.5">
-                  <span>🔒</span> Razorpay dwara secure payment — UPI, Credit/Debit Card, Netbanking, Wallet.
+                  <span>🔒</span>{" "}
+                  {payment === "UPI"
+                    ? "Razorpay dwara UPI payment — GPay / PhonePe / Paytm."
+                    : payment === "CARD"
+                      ? "Razorpay dwara card payment — Visa / Mastercard / RuPay."
+                      : "Razorpay dwara secure payment — UPI, Credit/Debit Card, Netbanking, Wallet."}
                 </p>
               )}
             </div>
@@ -313,7 +344,11 @@ export function CheckoutPage() {
                 ? "Payment ho raha hai..."
                 : payment === "COD"
                   ? `Order Place Karo — ₹${grandTotal}`
-                  : `Pay Online ₹${grandTotal}`}
+                  : payment === "UPI"
+                    ? `UPI se Pay Karo ₹${grandTotal}`
+                    : payment === "CARD"
+                      ? `Card se Pay Karo ₹${grandTotal}`
+                      : `Pay Online ₹${grandTotal}`}
             </button>
           </form>
 

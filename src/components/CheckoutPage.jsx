@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { createOrder, getOrder, forwardOrder } from "../store";
-import { ShieldCheck, Truck, LockKeyhole, AlertTriangle, CheckCircle2, Clock } from "lucide-react";
+import { ShieldCheck, Truck, LockKeyhole, AlertTriangle, CheckCircle2, Clock, MessageCircle } from "lucide-react";
 
 const RAZORPAY_SRC = "https://checkout.razorpay.com/v1/checkout.js";
 
@@ -11,6 +11,24 @@ function readSavedPin() {
   try {
     const v = localStorage.getItem("os_pincode") || "";
     return /^\d{6}$/.test(v) ? v : "";
+  } catch {
+    return "";
+  }
+}
+
+// Instagram / Facebook / WhatsApp jaise in-app browser me Razorpay + UPI apps
+// theek se kaam nahi karte — customer ko Chrome me kholne ka hint dete hain.
+function detectInAppBrowser() {
+  try {
+    const ua = navigator.userAgent || "";
+    if (/Instagram/i.test(ua)) return "Instagram";
+    if (/FBAN|FBAV|FB_IAB|Messenger/i.test(ua)) return "Facebook / Messenger";
+    if (/WhatsApp/i.test(ua)) return "WhatsApp";
+    if (/LinkedIn/i.test(ua)) return "LinkedIn";
+    if (/Snapchat/i.test(ua)) return "Snapchat";
+    if (/Twitter/i.test(ua)) return "X (Twitter)";
+    if (/Android/i.test(ua) && /\bwv\b/i.test(ua)) return "in-app";
+    return "";
   } catch {
     return "";
   }
@@ -159,6 +177,8 @@ export function CheckoutPage() {
   const [codConfirm, setCodConfirm] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [inApp] = useState(detectInAppBrowser);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Footer ke Razorpay / UPI / Card / COD badge se aane par sahi payment option
   // pehle se select ho aur page seedha payment section par scroll ho jaye.
@@ -194,6 +214,20 @@ export function CheckoutPage() {
 
   const delivery = cartTotal >= 499 ? 0 : 49;
   const grandTotal = cartTotal + delivery;
+
+  const supportWhatsAppUrl = `https://wa.me/919355701335?text=${encodeURIComponent(
+    `Hi Mr & Mrs Masala! Payment me problem aa rahi hai.\n\nName: ${name.trim()}\nMobile: ${mobile.trim()}\nAmount: ₹${grandTotal}\n${error ? `Error: ${error}\n` : ""}\nKripya help karein ya order confirm karein.`
+  )}`;
+
+  const copySiteLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/`);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
 
   const validate = () => {
     if (!name.trim()) return "Apna naam likho.";
@@ -299,8 +333,14 @@ export function CheckoutPage() {
       rzp.on("payment.failed", (resp) => {
         // Popup band mat karo — customer wahin retry kar sakta hai.
         // Final error modal band hone par ya verify fail hone par dikhega.
-        const desc = resp && resp.error && resp.error.description;
-        lastFailure = desc || "Payment fail ho gaya. Dobara try karo.";
+        const e = (resp && resp.error) || {};
+        const meta = e.metadata || {};
+        const details = [];
+        if (meta.payment_id) details.push(`Payment ID: ${meta.payment_id}`);
+        if (meta.order_id) details.push(`Order ID: ${meta.order_id}`);
+        if (e.code || e.reason) details.push(`Code: ${e.code || e.reason}`);
+        const desc = e.description || "Payment fail ho gaya. Dobara try karo.";
+        lastFailure = details.length ? `${desc} (${details.join(" · ")})` : desc;
       });
       rzp.open();
     });
@@ -418,11 +458,40 @@ export function CheckoutPage() {
                   </span>
                 </p>
               )}
+              {inApp && (
+                <div className="mt-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-900">
+                  <p className="font-bold flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" /> Aap {inApp} ke in-app browser me hain
+                  </p>
+                  <p className="mt-1 leading-relaxed">
+                    Razorpay aur UPI apps is browser me fail ho sakte hain. Upar menu (⋮ / ⋯) →{" "}
+                    <b>“Open in browser” / “Open in Chrome”</b> chunein, phir Chrome me product cart me daal kar
+                    payment karein.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={copySiteLink}
+                    className="mt-1.5 font-bold underline underline-offset-2"
+                  >
+                    {copiedLink ? "Website link copy ho gaya ✓" : "Ya website link copy karein"}
+                  </button>
+                </div>
+              )}
             </div>
             {error && (
-              <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 leading-relaxed">
-                {error}
-              </p>
+              <div className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2.5 space-y-1.5">
+                <p className="leading-relaxed break-words">{error}</p>
+                {payment !== "COD" && (
+                  <a
+                    href={supportWhatsAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-bold text-[#15803d] hover:underline"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" /> WhatsApp par help lein / order confirm karein
+                  </a>
+                )}
+              </div>
             )}
             {codConfirm && payment === "COD" && (
               <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-3 text-xs text-amber-900 space-y-1.5">

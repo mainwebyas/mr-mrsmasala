@@ -4,11 +4,11 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const RAZORPAY_CSP = {
-  script: 'https://checkout.razorpay.com https://api.razorpay.com',
+  script: 'https://checkout.razorpay.com https://api.razorpay.com https://*.razorpay.com',
   img: 'https://*.razorpay.com',
   connect:
     'https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com https://*.razorpay.com',
-  frame: 'https://api.razorpay.com https://checkout.razorpay.com',
+  frame: 'https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com',
 }
 
 const baseHeaders = {
@@ -22,7 +22,7 @@ const baseHeaders = {
 
 // Local `vite preview` (production build) — vercel.json / public/_headers jaisa hi CSP.
 const prodCsp =
-  "default-src 'self'; script-src 'self' https://accounts.google.com https://apis.google.com https://www.gstatic.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; style-src-attr 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.googleusercontent.com https://*.razorpay.com; connect-src 'self' https://accounts.google.com https://*.googleapis.com https://apis.google.com https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com; frame-src 'self' https://accounts.google.com https://www.google.com https://www.gstatic.com https://apis.google.com https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  "default-src 'self'; script-src 'self' https://accounts.google.com https://apis.google.com https://www.gstatic.com https://checkout.razorpay.com https://api.razorpay.com https://*.razorpay.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; style-src-attr 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.googleusercontent.com https://*.razorpay.com; connect-src 'self' https://accounts.google.com https://*.googleapis.com https://apis.google.com https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com https://*.razorpay.com; frame-src 'self' https://accounts.google.com https://www.google.com https://www.gstatic.com https://apis.google.com https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 // Dev me HMR websocket + React Refresh inline preamble chahiye (+ Razorpay checkout).
 const devCsp =

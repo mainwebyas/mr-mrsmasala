@@ -135,7 +135,7 @@ export default function CartSidebar() {
               className="flex items-center justify-center gap-2.5 w-full py-3.5 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 transition-all shadow-md shadow-green-200 hover:shadow-lg"
             >
               <ShoppingBag className="w-5 h-5" />
-              Order Now — ₹{cartTotal}
+              Checkout — ₹{cartTotal}
             </Link>
             <a
               href={whatsappUrl}

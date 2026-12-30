@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { createOrder, getOrder, forwardOrder } from "../store";
-import { ShieldCheck, Truck, LockKeyhole } from "lucide-react";
+import { ShieldCheck, Truck, LockKeyhole, AlertTriangle, CheckCircle2, Clock } from "lucide-react";
 
 const RAZORPAY_SRC = "https://checkout.razorpay.com/v1/checkout.js";
 
@@ -59,6 +59,35 @@ function loadRazorpay() {
     script.addEventListener("load", onLoad);
     script.addEventListener("error", onError);
   });
+}
+
+// Payment verify ko network/5xx error par 2 baar retry karta hai.
+// 4xx (invalid signature / galat payment) par turant fail karta hai.
+async function verifyPaymentWithRetry(response) {
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(api("/api/verify-payment"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(response),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) return data;
+      const msg = data.error || "Payment verify nahi ho paya. WhatsApp par contact karo.";
+      if (res.status >= 400 && res.status < 500) {
+        const err = new Error(msg);
+        err.final = true;
+        throw err;
+      }
+      lastError = new Error(msg);
+    } catch (err) {
+      if (err && err.final) throw err;
+      lastError = err;
+    }
+    if (attempt < 2) await new Promise((r) => setTimeout(r, 1200));
+  }
+  throw lastError || new Error("Payment verify nahi ho paya. WhatsApp par contact karo.");
 }
 
 function Field({ label, ...props }) {
@@ -125,7 +154,9 @@ export function CheckoutPage() {
   const [mobile, setMobile] = useState(user?.mobile || "");
   const [address, setAddress] = useState("");
   const [pincode, setPincode] = useState(readSavedPin);
-  const [payment, setPayment] = useState(PAY_PARAM_TO_METHOD[payParam] || "COD");
+  // Default ONLINE (Razorpay) hai — COD sirf tab hota hai jab customer khud chune.
+  const [payment, setPayment] = useState(PAY_PARAM_TO_METHOD[payParam] || "ONLINE");
+  const [codConfirm, setCodConfirm] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -135,6 +166,7 @@ export function CheckoutPage() {
     const method = PAY_PARAM_TO_METHOD[payParam];
     if (!method) return;
     setPayment(method);
+    setCodConfirm(false);
     const t = setTimeout(() => {
       document.getElementById("payment-section")?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 200);
@@ -171,17 +203,17 @@ export function CheckoutPage() {
     return "";
   };
 
-  // COD — seedha order ban jata hai.
+  // COD — sirf tab order banega jab customer ne COD choose kiya aur confirm kiya.
   const placeCodOrder = () => {
     const order = createOrder({
-      items, total: grandTotal, name, mobile, address, pincode, payment: "COD",
+      items, total: grandTotal, name, mobile, address, pincode, payment: "COD", paymentStatus: "PENDING",
     });
     forwardOrder(order);
     clearCart();
     navigate(`/order-success/${order.id}`);
   };
 
-  // Online — Razorpay checkout kholta hai, verify hone ke baad order banata hai.
+  // Online — Razorpay checkout kholta hai, verify hone ke baad hi order banata hai.
   const payOnline = async (mode = "ONLINE") => {
     const res = await fetch(api("/api/create-order"), {
       method: "POST",
@@ -197,9 +229,20 @@ export function CheckoutPage() {
       throw new Error(data.error || "Payment shuru nahi ho paya. Dobara try karo.");
     }
 
+    // Page par dikh raha amount aur Razorpay par jane wala amount alag na ho.
+    if (typeof data.total === "number" && data.total !== grandTotal) {
+      throw new Error(
+        `Price update ho gaya hai — Razorpay par ₹${data.total} lagega jabki page par ₹${grandTotal} dikh raha hai. Page refresh karke dobara try karo.`
+      );
+    }
+
     await loadRazorpay();
 
     const order = await new Promise((resolve, reject) => {
+      let settled = false;
+      let paymentSucceeded = false;
+      let lastFailure = "";
+
       const options = {
         key: data.keyId,
         amount: data.amount,
@@ -213,16 +256,9 @@ export function CheckoutPage() {
         // UPI / Card select kiya ho to Razorpay me wahi option sabse pehle dikhe.
         ...(methodConfig(mode) ? { config: methodConfig(mode) } : {}),
         handler: async (response) => {
+          paymentSucceeded = true;
           try {
-            const vres = await fetch(api("/api/verify-payment"), {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(response),
-            });
-            const vdata = await vres.json().catch(() => ({}));
-            if (!vres.ok || !vdata.ok) {
-              throw new Error(vdata.error || "Payment verify nahi ho paya. WhatsApp par contact karo.");
-            }
+            const vdata = await verifyPaymentWithRetry(response);
             const created = createOrder({
               items,
               total: data.total ?? grandTotal,
@@ -232,28 +268,50 @@ export function CheckoutPage() {
               pincode,
               payment: mode,
               paymentId: vdata.paymentId,
+              paymentStatus: "PAID",
             });
             forwardOrder(created);
             clearCart();
+            settled = true;
             resolve(created);
           } catch (err) {
-            reject(err);
+            settled = true;
+            const pid =
+              response && response.razorpay_payment_id ? ` (Payment ID: ${response.razorpay_payment_id})` : "";
+            reject(new Error(`${err.message || "Payment verify nahi ho paya."}${pid}`));
           }
         },
         modal: {
-          ondismiss: () => reject(new Error("Payment cancel ho gaya. Dobara try karo.")),
+          ondismiss: () => {
+            // Payment success ke baad Razorpay modal band ho to cancel mat maano —
+            // handler verification complete karke order banayega.
+            if (settled || paymentSucceeded) return;
+            settled = true;
+            reject(new Error(lastFailure || "Payment cancel ho gaya. Dobara try karo."));
+          },
         },
       };
 
       const rzp = new window.Razorpay(options);
+      rzp.on("payment.success", () => {
+        paymentSucceeded = true;
+      });
       rzp.on("payment.failed", (resp) => {
+        // Popup band mat karo — customer wahin retry kar sakta hai.
+        // Final error modal band hone par ya verify fail hone par dikhega.
         const desc = resp && resp.error && resp.error.description;
-        reject(new Error(desc || "Payment fail ho gaya. Dobara try karo."));
+        lastFailure = desc || "Payment fail ho gaya. Dobara try karo.";
       });
       rzp.open();
     });
 
     navigate(`/order-success/${order.id}`);
+  };
+
+  const choosePayment = (id) => {
+    setPayment(id);
+    setCodConfirm(false);
+    setError("");
   };
 
   const placeOrder = async (e) => {
@@ -264,10 +322,16 @@ export function CheckoutPage() {
     if (msg) return setError(msg);
 
     if (payment === "COD") {
+      // Pehla click sirf COD confirmation maangta hai — bina confirm order nahi hota.
+      if (!codConfirm) {
+        setCodConfirm(true);
+        return;
+      }
       placeCodOrder();
       return;
     }
 
+    setCodConfirm(false);
     setBusy(true);
     try {
       await payOnline(payment);
@@ -321,7 +385,7 @@ export function CheckoutPage() {
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => setPayment(p.id)}
+                    onClick={() => choosePayment(p.id)}
                     className={`py-2.5 px-3 rounded-xl border text-left transition-colors ${
                       payment === p.id
                         ? "bg-green-50 border-[#16a34a] text-[#16a34a]"
@@ -333,27 +397,65 @@ export function CheckoutPage() {
                   </button>
                 ))}
               </div>
-              {payment !== "COD" && (
-                <p className="mt-2 text-[11px] text-gray-500 flex items-center gap-1.5">
-                  <span>🔒</span>{" "}
-                  {payment === "UPI"
-                    ? "Razorpay dwara UPI payment — GPay / PhonePe / Paytm."
-                    : payment === "CARD"
-                      ? "Razorpay dwara card payment — Visa / Mastercard / RuPay."
-                      : "Razorpay dwara secure payment — UPI, Credit/Debit Card, Netbanking, Wallet."}
+              {payment !== "COD" ? (
+                <p className="mt-2 text-[11px] text-gray-500 flex items-start gap-1.5">
+                  <LockKeyhole className="w-3.5 h-3.5 text-[#16a34a] flex-shrink-0 mt-px" />
+                  <span>
+                    {payment === "UPI"
+                      ? "Razorpay dwara UPI payment — GPay / PhonePe / Paytm."
+                      : payment === "CARD"
+                        ? "Razorpay dwara card payment — Visa / Mastercard / RuPay."
+                        : "Razorpay dwara secure payment — UPI, Credit/Debit Card, Netbanking, Wallet."}{" "}
+                    Agle step me mobile number confirm karke payment complete karein.
+                  </span>
+                </p>
+              ) : (
+                <p className="mt-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex items-start gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
+                  <span>
+                    Cash on Delivery chuna hai — <b>abhi koi online payment nahi hoga</b>. Poora ₹{grandTotal}{" "}
+                    delivery ke waqt dena hoga.
+                  </span>
                 </p>
               )}
             </div>
-            {error && <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
+            {error && (
+              <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 leading-relaxed">
+                {error}
+              </p>
+            )}
+            {codConfirm && payment === "COD" && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-3 text-xs text-amber-900 space-y-1.5">
+                <p className="font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4" /> Confirm karein — Cash on Delivery
+                </p>
+                <p className="leading-relaxed">
+                  Aapne online payment nahi chuna hai. Neeche wale button se order place hote hi{" "}
+                  <b>₹{grandTotal} delivery ke waqt</b> dena hoga. Agar abhi online pay karna hai to{" "}
+                  <button
+                    type="button"
+                    onClick={() => choosePayment("ONLINE")}
+                    className="font-bold underline"
+                  >
+                    Razorpay chunein
+                  </button>
+                  .
+                </p>
+              </div>
+            )}
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-3.5 bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-xl font-bold transition-colors"
+              className={`w-full py-3.5 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-xl font-bold transition-colors ${
+                payment === "COD" ? "bg-amber-600 hover:bg-amber-700" : "bg-[#16a34a] hover:bg-[#15803d]"
+              }`}
             >
               {busy
                 ? "Payment ho raha hai..."
                 : payment === "COD"
-                  ? `Order Place Karo — ₹${grandTotal}`
+                  ? codConfirm
+                    ? `COD Order Confirm Karein — ₹${grandTotal}`
+                    : `COD Order Karein — ₹${grandTotal}`
                   : payment === "UPI"
                     ? `UPI se Pay Karo ₹${grandTotal}`
                     : payment === "CARD"
@@ -433,16 +535,30 @@ export function OrderSuccessPage() {
           ? "Card (Razorpay)"
           : "Online (Razorpay)";
 
+  const isCod = order.payment === "COD";
+
   return (
     <section className="pt-[124px] lg:pt-[148px] bg-gray-50 min-h-screen">
       <div className="max-w-xl mx-auto px-4 py-10 text-center">
-        <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl">
-          ✅
+        <div
+          className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 ${
+            isCod ? "bg-amber-100" : "bg-green-100"
+          }`}
+        >
+          {isCod ? (
+            <Clock className="w-9 h-9 text-amber-600" />
+          ) : (
+            <CheckCircle2 className="w-10 h-10 text-[#16a34a]" />
+          )}
         </div>
         <h1 className="font-['Cormorant_Garamond'] text-3xl md:text-4xl font-bold text-[#1a1a1a]">
-          Order Confirm Ho Gaya!
+          {isCod ? "COD Order Confirm Ho Gaya!" : "Payment Successful — Order Confirm Ho Gaya!"}
         </h1>
-        <p className="text-sm text-gray-500 mt-2">Shukriya {order.name}! 24–48 hours me dispatch kar denge.</p>
+        <p className="text-sm text-gray-500 mt-2 leading-relaxed">
+          {isCod
+            ? `Shukriya ${order.name}! Payment delivery ke waqt lena hai (₹${order.total}) — abhi koi online payment nahi hua.`
+            : `Shukriya ${order.name}! Payment receive ho gaya hai — 24–48 hours me dispatch kar denge.`}
+        </p>
         <div className="bg-white rounded-2xl border border-gray-100 p-6 mt-6">
           <p className="text-xs text-gray-500 uppercase tracking-widest">Apki Order ID</p>
           <p className="text-3xl font-bold text-[#16a34a] tracking-wider mt-1">{order.id}</p>
@@ -450,8 +566,15 @@ export function OrderSuccessPage() {
           <p className="text-sm font-bold text-[#1a1a1a] mt-3">
             Total: ₹{order.total} · {paymentLabel}
           </p>
+          <span
+            className={`inline-block mt-2 text-[11px] font-bold px-3 py-1 rounded-full ${
+              isCod ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-700"
+            }`}
+          >
+            {isCod ? "Payment Pending — Cash on Delivery" : "Payment Paid"}
+          </span>
           {order.paymentId && (
-            <p className="text-[11px] text-gray-400 mt-1">Payment ID: {order.paymentId}</p>
+            <p className="text-[11px] text-gray-400 mt-2">Payment ID: {order.paymentId}</p>
           )}
         </div>
         <div className="flex gap-3 justify-center mt-6">

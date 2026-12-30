@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getOrder, myOrders, currentUser, orderStatus, formatDate, paymentLabel } from "../store";
+import { getOrder, myOrders, currentUser, orderStatus, formatDate, paymentLabel, paymentStatusLabel } from "../store";
 
 export function Ph({ children }) {
   return (
@@ -241,7 +241,7 @@ export function TrackOrderPage() {
             <div>
               <p className="font-bold text-[#1a1a1a]">{order.id}</p>
               <p className="text-xs text-gray-500">
-                {formatDate(order.placedAt)} · ₹{order.total} · {paymentLabel(order.payment)}
+                {formatDate(order.placedAt)} · ₹{order.total} · {paymentLabel(order.payment)} · {paymentStatusLabel(order)}
               </p>
             </div>
             <span className="text-[11px] font-bold text-[#16a34a] bg-green-100 px-3 py-1 rounded-full">

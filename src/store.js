@@ -88,7 +88,7 @@ export function logoutUser() {
 }
 
 // ---------- Orders ----------
-export function createOrder({ items, total, name, mobile, address, pincode, payment, paymentId }) {
+export function createOrder({ items, total, name, mobile, address, pincode, payment, paymentId, paymentStatus }) {
   const orders = read(ORDERS_KEY, []);
   const id = "OS" + String(Date.now()).slice(-6);
   const order = {
@@ -101,6 +101,7 @@ export function createOrder({ items, total, name, mobile, address, pincode, paym
     pincode: String(pincode).trim(),
     payment,
     paymentId: paymentId || null,
+    paymentStatus: paymentStatus || (payment === "COD" ? "PENDING" : paymentId ? "PAID" : "PENDING"),
     placedAt: Date.now(),
   };
   orders.unshift(order);
@@ -120,6 +121,13 @@ export function paymentLabel(payment) {
   if (payment === "CARD") return "Card — Visa / Mastercard / RuPay (Razorpay)";
   if (payment === "ONLINE") return "Razorpay — UPI / Card / Netbanking";
   return payment || "—";
+}
+
+// Order me payment hua ya pending — owner/customer dono ko clear dikhe.
+export function paymentStatusLabel(order) {
+  if (!order) return "";
+  if (order.payment === "COD") return "Payment Pending (COD)";
+  return order.paymentId || order.paymentStatus === "PAID" ? "Payment Paid" : "Payment Pending";
 }
 
 // Order ko WhatsApp bot server par bhejo (owner ko notification chalega).
@@ -144,6 +152,8 @@ export async function forwardOrder(order) {
         address: order.address,
         pincode: order.pincode,
         payment: order.payment,
+        paymentId: order.paymentId,
+        paymentStatus: order.paymentStatus,
       }),
       signal: ctl.signal,
     });

@@ -1,6 +1,8 @@
-// Simple browser-local storage for accounts + orders.
-// NOTE: Data isi browser/phone me save hota hai (koi server nahi).
-// Real cross-device tracking ke liye baad me backend (Firebase/Supabase) lagega.
+import { apiUrl } from "./api";
+
+// Browser-local storage for accounts + orders (customer ke device par).
+// COD orders server par bhi record hote hain taaki owner dashboard me dikhein;
+// online orders Razorpay Orders (notes) me save hote hain.
 
 const USERS_KEY = "os_users";
 const SESSION_KEY = "os_session";
@@ -88,12 +90,40 @@ export function logoutUser() {
 }
 
 // ---------- Orders ----------
-export function createOrder({ items, total, name, mobile, address, pincode, payment, paymentId, paymentStatus }) {
+export function newOrderId() {
+  const t = Date.now().toString(36).toUpperCase().slice(-5);
+  const r = Math.floor(Math.random() * 1296)
+    .toString(36)
+    .toUpperCase()
+    .padStart(2, "0");
+  return `OS${t}${r}`;
+}
+
+export function createOrder({
+  id,
+  items,
+  total,
+  name,
+  mobile,
+  address,
+  pincode,
+  payment,
+  paymentId,
+  paymentStatus,
+  razorpayOrderId,
+  serverSynced,
+}) {
   const orders = read(ORDERS_KEY, []);
-  const id = "OS" + String(Date.now()).slice(-6);
+  const orderId = id || newOrderId();
   const order = {
-    id,
-    items: items.map((i) => ({ name: i.name, hindiName: i.hindiName, qty: i.qty, price: i.price })),
+    id: orderId,
+    items: items.map((i) => ({
+      id: i.id,
+      name: i.name,
+      hindiName: i.hindiName,
+      qty: i.qty,
+      price: i.price,
+    })),
     total,
     name: name.trim(),
     mobile: String(mobile).trim(),
@@ -101,12 +131,74 @@ export function createOrder({ items, total, name, mobile, address, pincode, paym
     pincode: String(pincode).trim(),
     payment,
     paymentId: paymentId || null,
+    razorpayOrderId: razorpayOrderId || null,
     paymentStatus: paymentStatus || (payment === "COD" ? "PENDING" : paymentId ? "PAID" : "PENDING"),
+    // COD orders dashboard ke liye server par sync hote hain (agar pehli baar fail ho to dobara try hota hai).
+    serverSynced: typeof serverSynced === "boolean" ? serverSynced : payment !== "COD",
     placedAt: Date.now(),
   };
   orders.unshift(order);
   write(ORDERS_KEY, orders);
   return order;
+}
+
+function markOrderSynced(id) {
+  const orders = read(ORDERS_KEY, []);
+  const idx = orders.findIndex((o) => o && o.id === id);
+  if (idx < 0) return;
+  orders[idx] = { ...orders[idx], serverSynced: true };
+  write(ORDERS_KEY, orders);
+}
+
+// COD order ko server / dashboard par record karta hai. Best-effort: fail ho to
+// customer ka local order phir bhi rehta hai, aur next visit par dubara try hota hai.
+export async function syncOrderToServer(order) {
+  if (!order || order.payment !== "COD") return { ok: false, skipped: true };
+  const rawItems = Array.isArray(order.items) ? order.items : [];
+  const items = rawItems
+    .filter((i) => i && i.id != null)
+    .map((i) => ({ id: i.id, qty: i.qty }));
+  if (!items.length) return { ok: false, error: "Order items adhure hain." };
+
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const res = await fetch(apiUrl("/api/orders"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId: order.id,
+        items,
+        name: order.name,
+        mobile: order.mobile,
+        address: order.address,
+        pincode: order.pincode,
+        payment: "COD",
+      }),
+      signal: ctl.signal,
+      keepalive: true,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      markOrderSynced(order.id);
+      return { ok: true, gatewayOrderId: data.gatewayOrderId };
+    }
+    return { ok: false, error: data.error || "Order server par save nahi hua." };
+  } catch (e) {
+    return { ok: false, error: e && e.name === "AbortError" ? "Timeout" : "Network error" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Agar COD order pehli baar server par save nahi hua tha, to app khulte hi retry karo.
+export async function flushPendingCodOrders() {
+  const orders = read(ORDERS_KEY, []);
+  if (!Array.isArray(orders)) return;
+  const pending = orders.filter((o) => o && o.payment === "COD" && o.serverSynced === false);
+  for (const o of pending) {
+    await syncOrderToServer(o);
+  }
 }
 
 export function getOrder(id) {

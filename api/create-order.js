@@ -1,37 +1,29 @@
 // Vercel Serverless Function — Razorpay order banata hai.
-// POST /api/create-order  { items: [{ id, qty }], name, mobile }
+// POST /api/create-order
+// { orderId, items: [{ id, qty }], name, mobile, address, pincode, payment }
 //
 // SECURITY: amount yahan SERVER par calculate hota hai (client ke bheje hue
 // price par bharosa nahi karte). Key Secret sirf env var se aata hai.
+// Customer/items details Razorpay order notes me save hote hain taaki owner
+// dashboard (/admin) me order dikh sake.
 
-import { products } from "../src/data.js";
-
-const FREE_DELIVERY_ABOVE = 499;
-const DELIVERY_FEE = 49;
-
-const PRICES = new Map(products.map((p) => [Number(p.id), Number(p.price)]));
-
-function send(res, status, body) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json");
-  res.setHeader("Cache-Control", "no-store");
-  res.end(JSON.stringify(body));
-}
-
-async function readBody(req) {
-  if (req.body && typeof req.body === "object") return req.body;
-  const chunks = [];
-  for await (const c of req) chunks.push(c);
-  const raw = Buffer.concat(chunks).toString("utf8");
-  return raw ? JSON.parse(raw) : {};
-}
+import {
+  buildNotes,
+  computeCart,
+  findOrderByReceipt,
+  normalizeOrderId,
+  razorpayAuth,
+  readBody,
+  rzp,
+  send,
+  validateCustomer,
+} from "./_orders.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" });
 
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
-  if (!keyId || !keySecret) {
+  const auth = razorpayAuth();
+  if (!auth) {
     console.error("[create-order] RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET missing");
     return send(res, 500, { error: "Payment gateway abhi configure nahi hai. Thodi der baad try karo." });
   }
@@ -43,68 +35,70 @@ export default async function handler(req, res) {
     return send(res, 400, { error: "Galat request." });
   }
 
-  const items = Array.isArray(body.items) ? body.items : [];
-  if (items.length === 0) return send(res, 400, { error: "Cart khali hai." });
-  if (items.length > 50) return send(res, 400, { error: "Bahut zyada items." });
+  const customer = validateCustomer(body);
+  if (customer.error) return send(res, 400, { error: customer.error });
 
-  // Server-side price calculation
-  let subtotal = 0;
-  const summary = [];
-  for (const it of items) {
-    const id = Number(it && it.id);
-    const price = PRICES.get(id);
-    if (!price) return send(res, 400, { error: "Cart me koi galat item hai." });
-    const qty = Math.max(1, Math.min(99, parseInt(it.qty, 10) || 1));
-    subtotal += price * qty;
-    summary.push({ id, qty });
+  const cart = computeCart(body.items);
+  if (cart.error) return send(res, 400, { error: cart.error });
+
+  const rawPayment = String(body.payment || "ONLINE").toUpperCase();
+  if (rawPayment === "COD") {
+    return send(res, 400, { error: "COD order ke liye /api/orders use karein." });
   }
+  const payment = ["ONLINE", "UPI", "CARD"].includes(rawPayment) ? rawPayment : "ONLINE";
 
-  const delivery = subtotal >= FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE;
-  const total = subtotal + delivery;
-  const amountPaise = Math.round(total * 100);
+  const localOrderId = normalizeOrderId(body.orderId);
+  const receipt = `web_${localOrderId}`;
+  if (receipt.length > 40) return send(res, 400, { error: "Order ID bahut lambi hai." });
 
+  const amountPaise = Math.round(cart.total * 100);
   if (amountPaise < 100) return send(res, 400, { error: "Amount bahut kam hai." });
 
-  const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+  const notes = buildNotes({
+    orderId: localOrderId,
+    customer,
+    payment,
+    cart,
+    status: "INITIATED",
+  });
 
   let rpRes;
   let rpData;
   try {
-    rpRes = await fetch("https://api.razorpay.com/v1/orders", {
+    rpRes = await rzp("/orders", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Basic ${auth}`,
-      },
       body: JSON.stringify({
         amount: amountPaise,
         currency: "INR",
-        receipt: `rcpt_${Date.now()}`,
-        notes: {
-          customer: String(body.name || "").slice(0, 120),
-          mobile: String(body.mobile || "").slice(0, 20),
-          items: JSON.stringify(summary).slice(0, 500),
-        },
+        receipt,
+        notes,
       }),
     });
-    rpData = await rpRes.json();
+    rpData = await rpRes.json().catch(() => ({}));
   } catch (e) {
     console.error("[create-order] razorpay fetch failed", e && e.message);
     return send(res, 502, { error: "Payment gateway se connect nahi ho paya. Dobara try karo." });
   }
 
+  // Same order ID ke liye retry (duplicate receipt) ho to pehla order reuse karo.
   if (!rpRes.ok || !rpData || !rpData.id) {
-    console.error("[create-order] razorpay error", rpData);
-    return send(res, 502, { error: "Payment order nahi ban paya. Dobara try karo." });
+    const existing = await findOrderByReceipt(receipt);
+    if (existing && existing.id && Number(existing.amount) === amountPaise) {
+      rpData = existing;
+    } else {
+      console.error("[create-order] razorpay error", rpRes.status, rpData);
+      return send(res, 502, { error: "Payment order nahi ban paya. Dobara try karo." });
+    }
   }
 
   return send(res, 200, {
-    keyId,
+    keyId: auth.id,
     orderId: rpData.id,
+    localOrderId,
     amount: rpData.amount,
     currency: rpData.currency || "INR",
-    subtotal,
-    delivery,
-    total,
+    subtotal: cart.subtotal,
+    delivery: cart.delivery,
+    total: cart.total,
   });
 }

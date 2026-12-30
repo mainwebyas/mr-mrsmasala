@@ -12,8 +12,9 @@ frontend, Vercel serverless functions ke saath (orders + online payment).
 | Frontend | React 18, React Router 7, Vite 8, Tailwind CSS 3 |
 | Icons | lucide-react |
 | Backend (payments) | Vercel Serverless Functions (`/api`) |
-| Database | Browser `localStorage` (accounts, cart, wishlist, orders) |
-| Payments | **Razorpay** (UPI, Cards, Netbanking, Wallets) |
+| Database | Orders: Razorpay Orders `notes` (server-side, sab devices par); accounts/cart/wishlist: browser `localStorage` |
+| Payments | **Razorpay** (UPI, Cards, Netbanking, Wallets) + COD |
+| Owner dashboard | `/admin` — confirmed orders, customer details, items, payment status |
 | Order notifications | WhatsApp bot (`/whatsapp-bot`, alag Node server) |
 
 ---
@@ -31,10 +32,10 @@ Environment variables ke liye `.env.example` ko `.env` me copy karo:
 cp .env.example .env
 ```
 
-> **Note:** Local `npm run dev` / `npm run preview` me `/api/create-order` aur
-> `/api/verify-payment` built-in plugin se chalte hain — bas `.env` me
-> `RAZORPAY_KEY_ID` aur `RAZORPAY_KEY_SECRET` daal do. (Production me yehi functions
-> Vercel par chalte hain.)
+> **Note:** Local `npm run dev` / `npm run preview` me `/api/create-order`,
+> `/api/verify-payment`, `/api/orders` aur `/api/admin-login` built-in plugin se chalte
+> hain — bas `.env` me `RAZORPAY_KEY_ID` aur `RAZORPAY_KEY_SECRET` daal do.
+> (Production me yehi functions Vercel par chalte hain.)
 
 ---
 
@@ -84,6 +85,33 @@ Site ki Refund Policy: approved refund 5–7 working days me same source me.
 
 ---
 
+## Admin dashboard (`/admin`)
+
+Owner `/admin` par login karke sabhi devices ke confirmed orders dekh sakta hai —
+customer ka naam, mobile, address, items (qty + price), total, payment mode/status
+aur Order ID. Dashboard me search, status filter, order stage update, WhatsApp/Call
+links hain.
+
+- **Online orders**: `/api/create-order` Razorpay order ke `notes` me customer/items
+  details save karta hai. Payment verify hone par `/api/verify-payment` notes me
+  `PAID` + Payment ID mark karta hai; tabhi order confirmed list me aata hai.
+  Unpaid/cancelled payment attempts dashboard me nahi dikhte.
+- **COD orders**: checkout par order place hote hi `/api/orders` (POST) Razorpay order
+  record karta hai taaki wo turant dashboard me dikhe (payment pending COD). Agar
+  network fail ho to customer ka local order phir bhi ban jata hai aur next visit par
+  retry queue (`flushPendingCodOrders`) usse server par sync kar deta hai.
+- **Admin login**: server-side credential check (`/api/admin-login`) + 12-hour signed
+  token. Built-in high-entropy Admin Access Code ka sirf scrypt hash server code me
+  hai. Apna PIN set karne ke liye Vercel env me `ADMIN_PIN` daalo (set hote hi
+  built-in code disable ho jata hai). Optional `ADMIN_TOKEN_SECRET` bhi set kar sakte
+  ho (warna `RAZORPAY_KEY_SECRET` token signing me use hota hai).
+
+> Orders Razorpay Orders API me record hote hain, isliye owner ke Razorpay dashboard
+> ke Orders list me bhi dikhenge. Ye existing Razorpay account ke keys se kaam karta
+> hai — koi extra database/account nahi chahiye.
+
+---
+
 ## Deploy
 
 Repo Vercel pe import karo (Framework preset: **Vite**).
@@ -114,8 +142,11 @@ Us URL ko CSP ke `connect-src` me bhi add karna padega (warna browser request bl
 
 ```
 api/                          Vercel serverless functions
+  _orders.js                  Shared helpers (server pricing, notes, auth token)
   create-order.js             Razorpay order banata hai (amount server-side)
-  verify-payment.js           Payment signature verify karta hai
+  verify-payment.js           Payment signature verify + notes PAID mark karta hai
+  orders.js                   GET confirmed orders (admin) / POST COD record
+  admin-login.js              Server-side admin login + signed token
 src/
   components/                 Sabhi UI sections + pages
   context/                    Cart, Wishlist, Auth contexts
@@ -141,5 +172,7 @@ fail ho sakta hai, kyunki `&` ko command separator samjha jata hai. Folder ko
 - Payment amount server par calculate hota hai (client ke bheje price pe bharosa nahi).
 - Card/UPI details site ke server se hoke nahi jaate — wo seedha Razorpay ke paas jaate hain.
 - Account password browser me SHA-256 hash ke roop me save hota hai.
-- Orders `localStorage` me hain — matlab ek device/browser tak seemit. Cross-device order
-  tracking chahiye to backend database (Supabase/Firebase) lagana padega.
+- Orders server-side Razorpay Orders `notes` me record hote hain (cross-device owner
+  dashboard ke liye). Customer ka apna order history abhi browser `localStorage` me hai.
+- Admin API signed token se protected hai; login PIN/Access Code kabhi frontend bundle
+  me nahi jaata. Orders me customer PII hota hai, isliye Access Code/PIN share na karein.

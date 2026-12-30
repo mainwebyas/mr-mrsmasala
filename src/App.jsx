@@ -21,12 +21,21 @@ import PrivacyPolicyPage from "./components/PrivacyPolicyPage";
 import AccountPage from "./components/AccountPage";
 import AdminPanel from "./components/AdminPanel";
 import { CheckoutPage, OrderSuccessPage } from "./components/CheckoutPage";
+import { flushPendingCodOrders } from "./store";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+  return null;
+}
+
+// Pending COD orders ko dashboard/server par retry karke save karo.
+function OrderSync() {
+  useEffect(() => {
+    flushPendingCodOrders().catch(() => {});
+  }, []);
   return null;
 }
 
@@ -113,6 +122,7 @@ function App() {
         <BrowserRouter>
         <ScrollToTop />
         <PageTitle />
+        <OrderSync />
         <div className="min-h-screen bg-white">
           <Header />
           <main>

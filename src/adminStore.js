@@ -1,9 +1,10 @@
 import { products as defaultProducts } from "./data";
+import { apiUrl } from "./api";
 
 const PKEY = "os_products";
 const OSTATUS_KEY = "os_order_status";
-const PIN_KEY = "os_admin_pin";
 const AUTH_KEY = "os_admin_auth";
+const TOKEN_KEY = "os_admin_token";
 
 function read(key, fb) {
   try {
@@ -118,9 +119,9 @@ export function deleteMessage(at) {
 }
 
 // ---------- Customers (signup users + order wale) ----------
-export function getCustomers() {
+export function getCustomers(ordersOverride) {
   const users = read("os_users", []);
-  const orders = read("os_orders", []);
+  const orders = Array.isArray(ordersOverride) ? ordersOverride : read("os_orders", []);
   const map = {};
   (Array.isArray(users) ? users : []).forEach((u) => {
     if (!u || !u.mobile) return;
@@ -143,31 +144,18 @@ export function deleteCustomer(mobile) {
   );
 }
 
-// ---------- Admin PIN (SHA-256 hash, default 1234) ----------
-async function sha(str) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("osadmin:" + str));
-  return Array.from(new Uint8Array(buf))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-export async function verifyPin(pin) {
-  const h = await sha(String(pin || ""));
-  const saved = localStorage.getItem(PIN_KEY);
-  if (!saved) {
-    if (h === (await sha("1234"))) return { ok: true, first: true };
-    return { ok: false };
+// ---------- Admin session (server-verified, token in sessionStorage) ----------
+export function getAdminToken() {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY) || "";
+  } catch (e) {
+    return "";
   }
-  return { ok: h === saved };
-}
-
-export async function setPin(pin) {
-  localStorage.setItem(PIN_KEY, await sha(String(pin)));
 }
 
 export function adminAuthed() {
   try {
-    return sessionStorage.getItem(AUTH_KEY) === "1";
+    return sessionStorage.getItem(AUTH_KEY) === "1" && Boolean(sessionStorage.getItem(TOKEN_KEY));
   } catch (e) {
     return false;
   }
@@ -176,14 +164,62 @@ export function adminAuthed() {
 export function setAdminAuthed(v) {
   try {
     if (v) sessionStorage.setItem(AUTH_KEY, "1");
-    else sessionStorage.removeItem(AUTH_KEY);
+    else {
+      sessionStorage.removeItem(AUTH_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+    }
   } catch (e) {}
 }
 
+// Server-side PIN check. Token sessionStorage me rehta hai (browser band hote hi logout).
+export async function adminLogin(pin) {
+  try {
+    const res = await fetch(apiUrl("/api/admin-login"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: String(pin || "") }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.token) {
+      try {
+        sessionStorage.setItem(TOKEN_KEY, data.token);
+        sessionStorage.setItem(AUTH_KEY, "1");
+      } catch (e) {}
+      return { ok: true };
+    }
+    return { ok: false, error: data.error || "Galat PIN / Access Code hai — dobara try karo." };
+  } catch (e) {
+    return { ok: false, error: "Server se connect nahi ho paya. Internet check karke dobara try karo." };
+  }
+}
+
+// Dashboard ke liye server orders (Razorpay Orders se, admin token ke saath).
+export async function fetchServerOrders() {
+  const token = getAdminToken();
+  if (!token) return { ok: false, unauthorized: true, error: "Login zaroori hai." };
+  try {
+    const res = await fetch(apiUrl("/api/orders"), {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      setAdminAuthed(false);
+      return { ok: false, unauthorized: true, error: data.error || "Session expire ho gaya. Dobara login karein." };
+    }
+    if (!res.ok || !data.ok) {
+      return { ok: false, error: data.error || "Server orders load nahi ho paye." };
+    }
+    return { ok: true, orders: Array.isArray(data.orders) ? data.orders : [] };
+  } catch (e) {
+    return { ok: false, error: "Server se connect nahi ho paya. Internet check karke dobara try karein." };
+  }
+}
+
 // ---------- Dashboard stats ----------
-export function getStats() {
-  const orders = read("os_orders", []);
-  const list = Array.isArray(orders) ? orders : [];
+export function getStats(ordersOverride) {
+  const raw = Array.isArray(ordersOverride) ? ordersOverride : read("os_orders", []);
+  const list = Array.isArray(raw) ? raw.slice().sort((a, b) => (b.placedAt || 0) - (a.placedAt || 0)) : [];
   const revenue = list.reduce((s, o) => s + (Number((o && o.total) || 0) || 0), 0);
   const products = getProducts();
   const now = Date.now();
@@ -203,7 +239,7 @@ export function getStats() {
     avgOrder: list.length ? Math.round(revenue / list.length) : 0,
     products: products.length,
     outOfStock: products.filter((p) => !p.inStock).length,
-    customers: getCustomers().length,
+    customers: getCustomers(list).length,
     reviews: getReviews().length,
     subs: getNewsletter().length,
     msgs: getMessages().length,

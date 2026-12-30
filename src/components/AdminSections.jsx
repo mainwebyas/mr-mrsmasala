@@ -14,8 +14,6 @@ import {
   deleteSubscriber,
   getMessages,
   deleteMessage,
-  setPin,
-  verifyPin,
   exportAll,
 } from "../adminStore";
 import { formatDate } from "../store";
@@ -486,57 +484,22 @@ export function MessagesTab({ refreshKey, bump }) {
 }
 
 export function SettingsTab({ bump }) {
-  const [oldPin, setOldPin] = useState("");
-  const [newPin, setNewPin] = useState("");
-  const [confirmPin, setConfirmPin] = useState("");
-  const [msg, setMsg] = useState({ type: "", text: "" });
-
-  const changePin = async (e) => {
-    e.preventDefault();
-    setMsg({ type: "", text: "" });
-    if (!/^\d{4,8}$/.test(newPin)) {
-      setMsg({ type: "error", text: "Naya PIN 4–8 digits ka rakho." });
-      return;
-    }
-    if (newPin !== confirmPin) {
-      setMsg({ type: "error", text: "Confirm PIN match nahi ho raha." });
-      return;
-    }
-    const r = await verifyPin(oldPin);
-    if (!r.ok) {
-      setMsg({ type: "error", text: "Purana PIN galat hai." });
-      return;
-    }
-    await setPin(newPin);
-    setOldPin("");
-    setNewPin("");
-    setConfirmPin("");
-    setMsg({ type: "ok", text: "PIN badal gaya!" });
-    bump();
-  };
-
   return (
     <div className="space-y-5">
       <SectionTitle title="Settings" sub="Admin PIN, backup aur data reset." />
 
-      <form onSubmit={changePin} className="bg-white rounded-2xl border border-gray-100 p-5 max-w-md space-y-4">
-        <h3 className="font-bold text-[#1a1a1a] text-sm">Admin PIN Badlo</h3>
-        <Field label="Purana PIN">
-          <input value={oldPin} onChange={(e) => setOldPin(e.target.value.replace(/\D/g, "").slice(0, 8))} type="password" inputMode="numeric" className={inputCls} />
-        </Field>
-        <Field label="Naya PIN (4–8 digits)">
-          <input value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 8))} type="password" inputMode="numeric" className={inputCls} />
-        </Field>
-        <Field label="Naya PIN dobara">
-          <input value={confirmPin} onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 8))} type="password" inputMode="numeric" className={inputCls} />
-        </Field>
-        {msg.text && (
-          <p className={`text-xs px-3 py-2 rounded-lg ${msg.type === "ok" ? "text-green-700 bg-green-50" : "text-red-600 bg-red-50"}`}>
-            {msg.text}
-          </p>
-        )}
-        <Btn color="green" type="submit">PIN Save Karo</Btn>
-      </form>
+      <div className="bg-white rounded-2xl border border-gray-100 p-5 max-w-md space-y-2">
+        <h3 className="font-bold text-[#1a1a1a] text-sm">Admin Login Security</h3>
+        <p className="text-xs text-gray-500 leading-relaxed">
+          Dashboard login ke liye <b>Admin Access Code</b> use hota hai (aapko alag se diya gaya hai). Apna khud ka
+          PIN set karne ke liye Vercel → Project → Settings → Environment Variables me <b>ADMIN_PIN</b> daalein aur
+          redeploy karein — uske baad wahi PIN chalega.
+        </p>
+        <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed">
+          Access Code / PIN kisi ke saath share na karein — dashboard me customer ka naam, mobile aur address dikhta
+          hai.
+        </p>
+      </div>
 
       <div className="bg-white rounded-2xl border border-gray-100 p-5 max-w-md space-y-3">
         <h3 className="font-bold text-[#1a1a1a] text-sm">Backup & Reset</h3>
@@ -555,7 +518,10 @@ export function SettingsTab({ bump }) {
             Reset Products
           </Btn>
         </div>
-        <p className="text-[11px] text-gray-400">Note: Ye data isi browser me save hota hai. Doosre phone/computer par admin khologe to wahan ka alag data dikhega.</p>
+        <p className="text-[11px] text-gray-400 leading-relaxed">
+          Note: Orders server se aate hain, isliye har phone/computer par same dikhte hain. Products, reviews,
+          newsletter aur contact messages abhi isi browser me save hote hain.
+        </p>
       </div>
     </div>
   );

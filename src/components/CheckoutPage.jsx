@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
-import { createOrder, getOrder, forwardOrder } from "../store";
+import { createOrder, getOrder, forwardOrder, newOrderId, syncOrderToServer } from "../store";
+import { apiUrl as api } from "../api";
 import { ShieldCheck, Truck, LockKeyhole, AlertTriangle, CheckCircle2, Clock, MessageCircle } from "lucide-react";
 
 const RAZORPAY_SRC = "https://checkout.razorpay.com/v1/checkout.js";
@@ -33,12 +34,6 @@ function detectInAppBrowser() {
     return "";
   }
 }
-
-// Backend API base. Vercel par same-origin `/api/*` serverless functions hote hain.
-// Local `npm run dev` me Vercel functions nahi chalte, isliye testing ke liye
-// .env me VITE_PAYMENTS_API_URL=https://<your-site>.vercel.app set kar sakte ho.
-const API_BASE = String(import.meta.env.VITE_PAYMENTS_API_URL || "").replace(/\/+$/, "");
-const api = (path) => `${API_BASE}${path}`;
 
 // Razorpay checkout script ko ek hi baar load karta hai.
 // Agar load fail ho jaye to script tag hata dete hain taaki agla click dobara
@@ -240,22 +235,38 @@ export function CheckoutPage() {
   // COD — sirf tab order banega jab customer ne COD choose kiya aur confirm kiya.
   const placeCodOrder = () => {
     const order = createOrder({
-      items, total: grandTotal, name, mobile, address, pincode, payment: "COD", paymentStatus: "PENDING",
+      id: newOrderId(),
+      items,
+      total: grandTotal,
+      name,
+      mobile,
+      address,
+      pincode,
+      payment: "COD",
+      paymentStatus: "PENDING",
+      serverSynced: false,
     });
     forwardOrder(order);
+    // Owner dashboard me turant dikhne ke liye server par record karo (best-effort + retry queue).
+    syncOrderToServer(order).catch(() => {});
     clearCart();
     navigate(`/order-success/${order.id}`);
   };
 
   // Online — Razorpay checkout kholta hai, verify hone ke baad hi order banata hai.
   const payOnline = async (mode = "ONLINE") => {
+    const localOrderId = newOrderId();
     const res = await fetch(api("/api/create-order"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        orderId: localOrderId,
         items: items.map((i) => ({ id: i.id, qty: i.qty })),
         name: name.trim(),
         mobile: mobile.trim(),
+        address: address.trim(),
+        pincode: pincode.trim(),
+        payment: mode,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -294,6 +305,7 @@ export function CheckoutPage() {
           try {
             const vdata = await verifyPaymentWithRetry(response);
             const created = createOrder({
+              id: data.localOrderId || localOrderId,
               items,
               total: data.total ?? grandTotal,
               name,
@@ -303,6 +315,7 @@ export function CheckoutPage() {
               payment: mode,
               paymentId: vdata.paymentId,
               paymentStatus: "PAID",
+              razorpayOrderId: data.orderId,
             });
             forwardOrder(created);
             clearCart();

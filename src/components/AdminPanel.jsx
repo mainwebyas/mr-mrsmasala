@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   adminAuthed,
   setAdminAuthed,
-  verifyPin,
+  adminLogin,
+  fetchServerOrders,
   getStats,
   getStatusOverride,
   setStatusOverride,
@@ -25,6 +26,96 @@ const TABS = [
   { id: "settings", label: "Settings" },
 ];
 
+function loadLocalOrders() {
+  try {
+    const list = JSON.parse(localStorage.getItem("os_orders") || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function mergeOrders(serverOrders, localOrders) {
+  const seen = new Set();
+  const out = [];
+  for (const o of [...(serverOrders || []), ...(localOrders || [])]) {
+    if (!o || !o.id) continue;
+    const id = String(o.id);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push(o);
+  }
+  return out.sort((a, b) => (Number(b.placedAt) || 0) - (Number(a.placedAt) || 0));
+}
+
+function formatDateTime(ts) {
+  if (!ts) return "—";
+  try {
+    return new Date(ts).toLocaleString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch (e) {
+    return formatDate(ts);
+  }
+}
+
+function itemsSummary(order) {
+  const items = Array.isArray(order.items) ? order.items : [];
+  if (!items.length) return "Items ka detail nahi hai";
+  return items.map((it) => `${it.name || "Item"} × ${it.qty || 1}`).join(", ");
+}
+
+function useAllOrders(refreshKey, onUnauthorized) {
+  const [state, setState] = useState({
+    orders: [],
+    loading: true,
+    error: "",
+    serverCount: 0,
+    localCount: 0,
+  });
+
+  useEffect(() => {
+    let alive = true;
+    setState((s) => ({ ...s, loading: true, error: "" }));
+    (async () => {
+      const local = loadLocalOrders();
+      const r = await fetchServerOrders();
+      if (!alive) return;
+      if (r.unauthorized) {
+        onUnauthorized();
+        return;
+      }
+      if (!r.ok) {
+        setState({
+          orders: mergeOrders([], local),
+          loading: false,
+          error: r.error || "Server orders load nahi hue.",
+          serverCount: 0,
+          localCount: local.length,
+        });
+        return;
+      }
+      setState({
+        orders: mergeOrders(r.orders, local),
+        loading: false,
+        error: "",
+        serverCount: r.orders.length,
+        localCount: local.length,
+      });
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey]);
+
+  return state;
+}
+
 function LoginGate({ onDone }) {
   const [pin, setPin] = useState("");
   const [err, setErr] = useState("");
@@ -35,12 +126,11 @@ function LoginGate({ onDone }) {
     setErr("");
     setBusy(true);
     try {
-      const r = await verifyPin(pin);
+      const r = await adminLogin(pin);
       if (r.ok) {
-        setAdminAuthed(true);
         onDone();
       } else {
-        setErr("Galat PIN hai — dobara try karo.");
+        setErr(r.error || "Galat PIN hai — dobara try karo.");
       }
     } finally {
       setBusy(false);
@@ -54,14 +144,16 @@ function LoginGate({ onDone }) {
           OS
         </div>
         <h1 className="text-xl font-bold text-[#1a1a1a]">Admin Panel</h1>
-        <p className="text-xs text-gray-500 mt-1 mb-5">Sirf store owner ke liye. PIN dalo.</p>
+        <p className="text-xs text-gray-500 mt-1 mb-5">Sirf store owner ke liye. Orders dekhne ke liye PIN dalo.</p>
         <input
           value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
-          placeholder="PIN"
+          onChange={(e) => setPin(e.target.value.slice(0, 128))}
+          placeholder="Admin PIN / Access Code"
           type="password"
-          inputMode="numeric"
-          className="w-full h-12 px-4 border border-gray-200 rounded-xl text-sm tracking-[0.4em] text-center font-bold outline-none focus:border-[#16a34a] focus:ring-2 focus:ring-green-100 mb-3"
+          autoComplete="current-password"
+          autoCapitalize="characters"
+          spellCheck={false}
+          className="w-full h-12 px-4 border border-gray-200 rounded-xl text-sm text-center font-bold outline-none focus:border-[#16a34a] focus:ring-2 focus:ring-green-100 mb-3"
         />
         {err && <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 mb-3">{err}</p>}
         <button
@@ -71,7 +163,10 @@ function LoginGate({ onDone }) {
         >
           {busy ? "Check ho raha hai..." : "Login"}
         </button>
-        <p className="text-[11px] text-gray-400 mt-4 text-center">Pehli baar default PIN: 1234 (Settings me badal lena)</p>
+        <p className="text-[11px] text-gray-400 mt-4 text-center leading-relaxed">
+          Apna <b>Admin Access Code</b> daalein (ya Vercel me set kiya hua <b>ADMIN_PIN</b>). Code kisi ke saath share na
+          karein.
+        </p>
         <Link to="/" className="block text-center text-xs text-[#16a34a] font-semibold hover:underline mt-3">
           ← Wapas site par
         </Link>
@@ -80,12 +175,26 @@ function LoginGate({ onDone }) {
   );
 }
 
-function Dashboard({ refreshKey }) {
-  const s = getStats();
+function Dashboard({ refreshKey, onUnauthorized }) {
+  const { orders, loading, error, serverCount } = useAllOrders(refreshKey, onUnauthorized);
+  const s = getStats(orders);
   const max = Math.max(1, ...s.last7.map((d) => d.rev));
   return (
-    <div className="space-y-5" key={refreshKey}>
-      <SectionTitle title="Dashboard" sub="Store ka poora hisaab ek nazar me." />
+    <div className="space-y-5">
+      <SectionTitle
+        title="Dashboard"
+        sub={`Store ka poora hisaab — ${serverCount} server orders + is browser ke orders.`}
+      />
+      {error && (
+        <div className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 leading-relaxed">
+          Server orders load nahi ho paye: {error} — filhal sirf is browser ke orders dikh rahe hain.
+        </div>
+      )}
+      {loading && (
+        <div className="text-xs text-gray-500 bg-white border border-gray-100 rounded-xl px-4 py-3">
+          Orders load ho rahe hain...
+        </div>
+      )}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Stat label="Total Revenue" value={`₹${s.revenue.toLocaleString("en-IN")}`} sub={`${s.orders} orders`} />
         <Stat label="Orders" value={s.orders} sub={`Avg ₹${s.avgOrder}`} />
@@ -127,10 +236,13 @@ function Dashboard({ refreshKey }) {
             {s.recent.map((o) => {
               const st = orderStatus(o);
               return (
-                <div key={o.id} className="flex items-center justify-between gap-3 border border-gray-100 rounded-xl px-4 py-2.5 text-sm">
-                  <span>
+                <div key={o.id} className="flex items-start justify-between gap-3 border border-gray-100 rounded-xl px-4 py-2.5 text-sm">
+                  <span className="min-w-0">
                     <span className="font-bold text-[#1a1a1a]">{o.id}</span>
-                    <span className="block text-xs text-gray-500">{o.name} · ₹{o.total}</span>
+                    <span className="block text-xs text-gray-500">
+                      {o.name} · ₹{o.total} · {paymentStatusLabel(o)}
+                    </span>
+                    <span className="block text-xs text-gray-500 mt-0.5 break-words">{itemsSummary(o)}</span>
                   </span>
                   <span className="text-[11px] font-bold text-[#16a34a] bg-green-100 px-3 py-1 rounded-full whitespace-nowrap">
                     {st.stage}
@@ -145,30 +257,23 @@ function Dashboard({ refreshKey }) {
   );
 }
 
-function OrdersTab({ refreshKey, bump }) {
+function OrdersTab({ refreshKey, bump, onUnauthorized }) {
   const [q, setQ] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
   const [openId, setOpenId] = useState(null);
-
-  let orders = [];
-  try {
-    orders = JSON.parse(localStorage.getItem("os_orders") || "[]");
-    if (!Array.isArray(orders)) orders = [];
-  } catch (e) {
-    orders = [];
-  }
+  const { orders, loading, error, serverCount, localCount } = useAllOrders(refreshKey, onUnauthorized);
 
   const filtered = orders.filter((o) => {
     const st = orderStatus(o);
     const query = q.trim().toLowerCase();
     const matchQ =
       !query ||
-      o.id.toLowerCase().includes(query) ||
-      (o.name || "").toLowerCase().includes(query) ||
-      String(o.mobile || "").includes(query);
+      String(o.id || "").toLowerCase().includes(query) ||
+      String(o.name || "").toLowerCase().includes(query) ||
+      String(o.mobile || "").includes(query) ||
+      itemsSummary(o).toLowerCase().includes(query);
     const matchS =
-      stageFilter === "all" ||
-      (stageFilter === "cancelled" ? st.cancelled : st.stage === stageFilter);
+      stageFilter === "all" || (stageFilter === "cancelled" ? st.cancelled : st.stage === stageFilter);
     return matchQ && matchS;
   });
 
@@ -179,26 +284,30 @@ function OrdersTab({ refreshKey, bump }) {
     bump();
   };
 
-  const delOrder = (id) => {
-    if (!window.confirm(`${id} order delete karna hai? Ye wapas nahi aayega.`)) return;
-    const list = orders.filter((o) => o.id !== id);
+  const delOrder = (o) => {
+    if (o.server) {
+      alert("Ye server order hai — delete nahi hota. Status 'Cancelled' set kar sakte hain.");
+      return;
+    }
+    if (!window.confirm(`${o.id} order delete karna hai? Ye wapas nahi aayega.`)) return;
+    const list = loadLocalOrders().filter((x) => x.id !== o.id);
     localStorage.setItem("os_orders", JSON.stringify(list));
-    setStatusOverride(id, null);
+    setStatusOverride(o.id, null);
     bump();
   };
 
   return (
-    <div key={refreshKey}>
+    <div>
       <SectionTitle
         title="Orders"
-        sub={`${filtered.length} orders dikh rahe (${orders.length} total)`}
+        sub={`${filtered.length} dikh rahe (${orders.length} total — ${serverCount} server, ${localCount} is browser)`}
         right={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search ID / naam / mobile"
-              className="h-9 px-3 border border-gray-200 rounded-xl text-xs outline-none focus:border-[#16a34a] w-44 sm:w-56"
+              placeholder="Search ID / naam / mobile / item"
+              className="h-9 px-3 border border-gray-200 rounded-xl text-xs outline-none focus:border-[#16a34a] w-48 sm:w-60"
             />
             <select
               value={stageFilter}
@@ -211,11 +320,30 @@ function OrdersTab({ refreshKey, bump }) {
               ))}
               <option value="cancelled">Cancelled</option>
             </select>
+            <button
+              type="button"
+              onClick={bump}
+              className="h-9 px-3 rounded-xl text-xs font-bold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50"
+            >
+              Refresh
+            </button>
           </div>
         }
       />
+
+      {error && (
+        <div className="mb-4 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 leading-relaxed">
+          Server orders load nahi ho paye: {error} — filhal sirf is browser ke orders dikh rahe hain.
+        </div>
+      )}
+      {loading && (
+        <div className="mb-4 text-xs text-gray-500 bg-white border border-gray-100 rounded-xl px-4 py-3">
+          Server se orders load ho rahe hain...
+        </div>
+      )}
+
       {filtered.length === 0 ? (
-        <Empty text="Koi order nahi mila." />
+        <Empty text={loading ? "Orders load ho rahe hain..." : "Koi order nahi mila."} />
       ) : (
         <div className="space-y-3">
           {filtered.map((o) => {
@@ -223,16 +351,36 @@ function OrdersTab({ refreshKey, bump }) {
             const ov = getStatusOverride(o.id);
             const open = openId === o.id;
             const cur = st.cancelled ? "cancelled" : ov && typeof ov.index === "number" ? String(ov.index) : "auto";
+            const items = Array.isArray(o.items) ? o.items : [];
+            const itemCount = items.reduce((n, it) => n + (Number(it.qty) || 0), 0);
             return (
               <div key={o.id} className="bg-white rounded-2xl border border-gray-100 p-4">
-                <div className="flex flex-wrap items-center gap-3">
-                  <button type="button" onClick={() => setOpenId(open ? null : o.id)} className="text-left flex-1 min-w-[180px]">
-                    <span className="font-bold text-[#1a1a1a]">{o.id}</span>
-                    <span className="block text-xs text-gray-500">
-                      {o.name} · +91-{o.mobile} · ₹{o.total} · {paymentLabel(o.payment)} · {paymentStatusLabel(o)} · {formatDate(o.placedAt)}
+                <div className="flex flex-wrap items-start gap-3">
+                  <button type="button" onClick={() => setOpenId(open ? null : o.id)} className="text-left flex-1 min-w-[220px]">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-[#1a1a1a]">{o.id}</span>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          o.server ? "bg-blue-50 text-blue-700" : "bg-gray-100 text-gray-500"
+                        }`}
+                      >
+                        {o.server ? "Server order" : "Is browser ka"}
+                      </span>
+                    </span>
+                    <span className="block text-xs text-gray-500 mt-0.5">
+                      {o.name}
+                      {o.mobile ? ` · +91-${o.mobile}` : ""} · ₹{o.total} · {paymentLabel(o.payment)} ·{" "}
+                      {paymentStatusLabel(o)} · {formatDateTime(o.placedAt)}
+                    </span>
+                    <span className="block text-xs text-gray-600 mt-1 break-words">
+                      <b>Items:</b> {itemsSummary(o)}
                     </span>
                   </button>
-                  <span className={`text-[11px] font-bold px-3 py-1 rounded-full whitespace-nowrap ${st.cancelled ? "text-red-600 bg-red-100" : "text-[#16a34a] bg-green-100"}`}>
+                  <span
+                    className={`text-[11px] font-bold px-3 py-1 rounded-full whitespace-nowrap ${
+                      st.cancelled ? "text-red-600 bg-red-100" : "text-[#16a34a] bg-green-100"
+                    }`}
+                  >
                     {st.stage}
                   </span>
                   <select
@@ -247,32 +395,84 @@ function OrdersTab({ refreshKey, bump }) {
                     ))}
                     <option value="cancelled">Cancelled</option>
                   </select>
-                  <Btn color="red" onClick={() => delOrder(o.id)}>Delete</Btn>
+                  {!o.server && <Btn color="red" onClick={() => delOrder(o)}>Delete</Btn>}
                 </div>
+
                 {open && (
-                  <div className="mt-3 pt-3 border-t border-gray-100 text-sm text-gray-600 space-y-2">
-                    <div>
-                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Items</p>
-                      {(o.items || []).map((it, i) => (
-                        <p key={i} className="text-sm">
-                          {it.name} × {it.qty} — ₹{it.price * it.qty}
+                  <div className="mt-3 pt-3 border-t border-gray-100 text-sm text-gray-600 space-y-3">
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Customer</p>
+                        <p className="text-sm font-semibold text-[#1a1a1a]">{o.name || "—"}</p>
+                        <p className="text-xs">Mobile: {o.mobile ? `+91-${o.mobile}` : "—"}</p>
+                        <p className="text-xs leading-relaxed">
+                          Address: {o.address || "—"}
+                          {o.pincode ? `, ${o.pincode}` : ""}
                         </p>
-                      ))}
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Payment & Order</p>
+                        <p className="text-xs">{paymentLabel(o.payment)}</p>
+                        <p className="text-xs font-semibold text-[#1a1a1a]">{paymentStatusLabel(o)}</p>
+                        {o.paymentId && <p className="text-xs break-all">Payment ID: {o.paymentId}</p>}
+                        {o.gatewayOrderId && (
+                          <p className="text-[11px] text-gray-400 break-all">Razorpay Order: {o.gatewayOrderId}</p>
+                        )}
+                        <p className="text-xs">Order time: {formatDateTime(o.placedAt)}</p>
+                      </div>
                     </div>
-                    <p className="text-xs">Address: {o.address}, {o.pincode}</p>
-                    <div className="flex gap-2 pt-1">
-                      <a
-                        href={`https://wa.me/91${o.mobile}?text=${encodeURIComponent(`Hi ${o.name}! Mr & Mrs Masala se bol rahe hain. Aapke order ${o.id} (${st.stage}) ke baare me baat karni thi.`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-4 py-2 rounded-xl text-xs font-bold bg-green-50 text-green-700 hover:bg-green-100"
-                      >
-                        WhatsApp karo
-                      </a>
-                      <a href={`tel:+91${o.mobile}`} className="px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">
-                        Call karo
-                      </a>
+
+                    <div>
+                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">
+                        Items ({itemCount})
+                      </p>
+                      {items.length === 0 ? (
+                        <p className="text-xs text-gray-400">Items ka detail nahi hai.</p>
+                      ) : (
+                        <div className="space-y-1">
+                          {items.map((it, i) => (
+                            <div
+                              key={i}
+                              className="flex items-center justify-between gap-3 border-b border-gray-50 py-1 last:border-0"
+                            >
+                              <span className="text-sm">
+                                {it.name} × {it.qty}{" "}
+                                <span className="text-xs text-gray-400">@ ₹{it.price}</span>
+                              </span>
+                              <span className="text-sm font-semibold text-[#1a1a1a]">
+                                ₹{(Number(it.price) || 0) * (Number(it.qty) || 0)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      <div className="mt-2 text-xs text-gray-500 space-y-0.5">
+                        {typeof o.subtotal === "number" && <p>Subtotal: ₹{o.subtotal}</p>}
+                        {typeof o.delivery === "number" && (
+                          <p>Delivery: {o.delivery === 0 ? "FREE" : `₹${o.delivery}`}</p>
+                        )}
+                        <p className="text-sm font-bold text-[#1a1a1a]">Total: ₹{o.total}</p>
+                      </div>
                     </div>
+
+                    {o.mobile && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <a
+                          href={`https://wa.me/91${o.mobile}?text=${encodeURIComponent(`Hi ${o.name}! Mr & Mrs Masala se bol rahe hain. Aapke order ${o.id} (${st.stage}) ke baare me baat karni thi.`)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-4 py-2 rounded-xl text-xs font-bold bg-green-50 text-green-700 hover:bg-green-100"
+                        >
+                          WhatsApp karo
+                        </a>
+                        <a
+                          href={`tel:+91${o.mobile}`}
+                          className="px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        >
+                          Call karo
+                        </a>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -289,6 +489,10 @@ export default function AdminPanel() {
   const [tab, setTab] = useState("dashboard");
   const [refreshKey, setRefreshKey] = useState(0);
   const bump = () => setRefreshKey((k) => k + 1);
+  const handleUnauthorized = () => {
+    setAdminAuthed(false);
+    setAuthed(false);
+  };
 
   if (!authed) return <LoginGate onDone={() => setAuthed(true)} />;
 
@@ -298,14 +502,24 @@ export default function AdminPanel() {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
             <h1 className="font-['Cormorant_Garamond'] text-3xl font-bold text-[#1a1a1a]">Admin Panel</h1>
-            <p className="text-xs text-gray-500">Mr & Mrs Masala store management</p>
+            <p className="text-xs text-gray-500">Mr & Mrs Masala store management — orders sabhi devices se yahan dikhte hain</p>
           </div>
           <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={bump}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50"
+            >
+              Refresh Orders
+            </button>
             <Link to="/" className="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50">
               View Site
             </Link>
             <button
-              onClick={() => { setAdminAuthed(false); setAuthed(false); }}
+              onClick={() => {
+                setAdminAuthed(false);
+                setAuthed(false);
+              }}
               className="px-4 py-2 rounded-xl text-xs font-bold bg-red-50 text-red-600 hover:bg-red-100"
             >
               Logout
@@ -327,8 +541,8 @@ export default function AdminPanel() {
           ))}
         </div>
 
-        {tab === "dashboard" && <Dashboard refreshKey={refreshKey} />}
-        {tab === "orders" && <OrdersTab refreshKey={refreshKey} bump={bump} />}
+        {tab === "dashboard" && <Dashboard refreshKey={refreshKey} onUnauthorized={handleUnauthorized} />}
+        {tab === "orders" && <OrdersTab refreshKey={refreshKey} bump={bump} onUnauthorized={handleUnauthorized} />}
         {tab === "products" && <ProductsTab refreshKey={refreshKey} bump={bump} />}
         {tab === "customers" && <CustomersTab refreshKey={refreshKey} bump={bump} />}
         {tab === "reviews" && <ReviewsTab refreshKey={refreshKey} bump={bump} />}

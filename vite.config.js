@@ -33,6 +33,8 @@ const devCsp =
 const API_ROUTES = {
   '/api/create-order': 'api/create-order.js',
   '/api/verify-payment': 'api/verify-payment.js',
+  '/api/orders': 'api/orders.js',
+  '/api/admin-login': 'api/admin-login.js',
 }
 
 function localApi(root, middlewares) {
@@ -69,7 +71,7 @@ function localApiPlugin() {
 export default defineConfig(({ mode }) => {
   // `.env` se Razorpay keys process.env me daalo (local API functions ke liye).
   const env = loadEnv(mode, process.cwd(), '')
-  for (const key of ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET']) {
+  for (const key of ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'ADMIN_PIN', 'ADMIN_TOKEN_SECRET', 'RAZORPAY_API_BASE']) {
     if (env[key] && !process.env[key]) process.env[key] = env[key]
   }
 

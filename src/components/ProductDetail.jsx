@@ -13,7 +13,7 @@ import {
   Truck,
   ShieldCheck,
   Leaf,
-  FlaskConical,
+  Cog,
   BadgeCheck,
   ChefHat,
   PackageCheck,
@@ -33,7 +33,7 @@ export default function ProductDetail() {
     if (meta) {
       meta.setAttribute(
         "content",
-        `${product.name} (${product.weight}) — ${product.tagline}. 100% pure, lab tested aur FSSAI certified organic masala.`
+        `${product.name} (${product.weight}) — ${product.tagline}. 100% pure aur FSSAI certified organic masala.`
       );
     }
     return () => {
@@ -69,7 +69,7 @@ export default function ProductDetail() {
 
   const purityBadges = [
     { icon: Leaf, label: "100% Pure" },
-    { icon: FlaskConical, label: "Lab Tested" },
+    { icon: Cog, label: "Small Batch Grinding" },
     { icon: BadgeCheck, label: "FSSAI Certified" },
     { icon: ShieldCheck, label: "No Artificial Colour" },
   ];

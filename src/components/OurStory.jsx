@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Sprout, FlaskConical, Cog, PackageCheck, ArrowRight, BadgeCheck } from "lucide-react";
+import { Sprout, Layers, Cog, PackageCheck, ArrowRight, BadgeCheck } from "lucide-react";
 
 const steps = [
   {
@@ -8,9 +8,9 @@ const steps = [
     desc: "Hamare kisan bina chemical ke organic farming karte hain — beech me koi bicholiya nahi.",
   },
   {
-    icon: FlaskConical,
-    title: "Lab Tested Batches",
-    desc: "Har batch purity ke liye lab me check hota hai — koi milawat, koi artificial colour nahi.",
+    icon: Layers,
+    title: "Chhoti Batches",
+    desc: "Har masala chhoti-chhoti batches me pisa jata hai, taaki khushboo aur swad taaza rahe.",
   },
   {
     icon: Cog,
@@ -45,8 +45,7 @@ export default function OurStory() {
             </p>
             <p className="mt-3 text-gray-600 leading-relaxed">
               Aaj hamara apna manufacturing plant hai, jahan har masala chhoti-chhoti batches me pisa jata hai.
-              Har batch lab me test hota hai, phir airtight packing me pack hota hai — taaki jab aap packet
-              kholen, khushboo ekdum taaza ho.
+              Phir airtight packing me pack hota hai — taaki jab aap packet kholen, khushboo ekdum taaza ho.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -72,7 +71,7 @@ export default function OurStory() {
                 <span className="w-1.5 h-1.5 rounded-full bg-[#d4a437]" /> FSSAI Certified
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" /> Lab Tested Every Batch
+                <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" /> Freshly Ground in Small Batches
               </span>
             </div>
           </div>

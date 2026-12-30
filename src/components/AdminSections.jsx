@@ -201,7 +201,7 @@ export function ProductsTab({ refreshKey, bump }) {
             <input
               value={Array.isArray(form.benefits) ? form.benefits.join(", ") : form.benefits}
               onChange={(e) => set("benefits", e.target.value)}
-              placeholder="100% chemical-free, Lab tested"
+              placeholder="100% chemical-free, freshly ground"
               className={inputCls}
             />
           </Field>

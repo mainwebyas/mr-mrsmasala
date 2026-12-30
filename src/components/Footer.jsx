@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { siteConfig } from "../data";
-import { MapPin, Phone, Mail, Instagram, Facebook, Youtube, Leaf, FlaskConical, BadgeCheck, ShieldCheck } from "lucide-react";
+import { MapPin, Phone, Mail, Instagram, Facebook, Youtube, Leaf, PackageCheck, BadgeCheck, ShieldCheck } from "lucide-react";
 
 const NEWS_KEY = "os_newsletter";
 
@@ -212,7 +212,7 @@ export default function Footer() {
             <Leaf className="w-4 h-4 text-[#22c55e]" /> 100% Pure &amp; Organic
           </span>
           <span className="inline-flex items-center gap-2">
-            <FlaskConical className="w-4 h-4 text-[#22c55e]" /> Lab Tested Batches
+            <PackageCheck className="w-4 h-4 text-[#22c55e]" /> Hygienic Airtight Packing
           </span>
           <span className="inline-flex items-center gap-2">
             <BadgeCheck className="w-4 h-4 text-[#22c55e]" /> FSSAI Certified

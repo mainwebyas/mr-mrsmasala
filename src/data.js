@@ -754,6 +754,10 @@ const BLEND_KEEP_SLUGS = new Set([
   "pav-bhaji-masala",
   "chaat-masala",
   "biryani-masala",
+  "chana-masala",
+  "sabzi-masala",
+  "kitchen-king",
+  "sambhar-masala",
 ]);
 const visiblePiseMasale = piseMasale.filter((p) => BLEND_KEEP_SLUGS.has(p.slug));
 const visibleBlends = blends.filter((p) => BLEND_KEEP_SLUGS.has(p.slug));
@@ -841,14 +845,14 @@ const comboPacks = [
     name: "Signature Blends Combo",
     englishName: "Signature Masala Blends Bundle",
     hindiName: "सिग्नेचर ब्लेंड्स कॉम्बो",
-    components: ["garam-masala", "pav-bhaji-masala", "chaat-masala", "biryani-masala"],
+    components: ["garam-masala", "chana-masala", "pav-bhaji-masala", "kitchen-king"],
     discount: 0.07,
     emoji: "🍛",
     accent: "#7c2d12",
     tagline: "Chaar signature blends, ek saath",
-    shortDesc: "Garam Masala, Pav Bhaji Masala, Chaat Masala aur Biryani Masala — ready-to-use blends.",
+    shortDesc: "Garam Masala, Chana Masala, Pav Bhaji Masala aur Kitchen King — ready-to-use blends.",
     description:
-      "Chaar signature blends — Garam Masala, Pav Bhaji Masala, Chaat Masala aur Biryani Masala — ek bundle me. Special dishes se lekar roz ki sabzi tak, har din ka swad badalne ke liye.",
+      "Chaar signature blends — Garam Masala, Chana Masala, Pav Bhaji Masala aur Kitchen King — ek bundle me. Special dishes se lekar roz ki sabzi tak, har din ka swad badalne ke liye.",
     benefits: ["4 signature blends", "Bundle saving vs separate packs", "Zip-lock freshness packs"],
   },
   {

@@ -261,7 +261,7 @@ export function CheckoutPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         orderId: localOrderId,
-        items: items.map((i) => ({ id: i.id, qty: i.qty })),
+        items: items.map((i) => ({ id: i.id, qty: i.qty, weight: i.weight || "" })),
         name: name.trim(),
         mobile: mobile.trim(),
         address: address.trim(),
@@ -564,9 +564,12 @@ export function CheckoutPage() {
             <h3 className="font-bold text-[#1a1a1a] text-sm mb-3">Order Summary</h3>
             <div className="space-y-2 text-sm">
               {items.map((i) => (
-                <div key={i.id} className="flex justify-between text-gray-600">
-                  <span>{i.name} x {i.qty}</span>
-                  <span className="font-semibold text-[#1a1a1a]">₹{i.price * i.qty}</span>
+                <div key={`${i.id}-${i.weight || "pack"}`} className="flex justify-between gap-3 text-gray-600">
+                  <span>
+                    {i.name}
+                    {i.weight && <span className="text-gray-400"> ({i.weight})</span>} x {i.qty}
+                  </span>
+                  <span className="font-semibold text-[#1a1a1a] shrink-0">₹{i.price * i.qty}</span>
                 </div>
               ))}
             </div>

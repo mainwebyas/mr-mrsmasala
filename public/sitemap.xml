@@ -2,6 +2,10 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://mr-mrsmasala.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://mr-mrsmasala.com/products</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://mr-mrsmasala.com/products?category=sabut</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mr-mrsmasala.com/products?category=pise</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mr-mrsmasala.com/products?category=blend</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mr-mrsmasala.com/products?category=combo</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://mr-mrsmasala.com/recipes</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://mr-mrsmasala.com/product/haldi-powder</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://mr-mrsmasala.com/product/lal-mirch-powder</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
@@ -9,6 +13,21 @@
   <url><loc>https://mr-mrsmasala.com/product/jeera-powder</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://mr-mrsmasala.com/product/garam-masala</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://mr-mrsmasala.com/product/combo-set</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/sabut-haldi</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/sabut-lal-mirch</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/sabut-jeera</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/sabut-kali-mirch</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/dalchini</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/choti-elaichi</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/kali-mirch-powder</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/kashmiri-lal-mirch-powder</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/chana-masala</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/pav-bhaji-masala</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/kitchen-king</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/sabut-tadka-combo</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/everyday-essentials-combo</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/signature-blends-combo</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://mr-mrsmasala.com/product/khada-masala-collection</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://mr-mrsmasala.com/shipping</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
   <url><loc>https://mr-mrsmasala.com/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://mr-mrsmasala.com/privacy-policy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>

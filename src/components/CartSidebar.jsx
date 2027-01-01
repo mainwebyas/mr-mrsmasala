@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { useCart } from "../context/CartContext";
+import { useCart, cartLineKey } from "../context/CartContext";
+import ProductVisual from "./ProductVisual";
 import { X, Plus, Minus, Trash2, ShoppingBag, Truck } from "lucide-react";
 
 const FREE_DELIVERY_LIMIT = 499;
@@ -10,7 +11,7 @@ export default function CartSidebar() {
   const progress = Math.min(100, Math.round((cartTotal / FREE_DELIVERY_LIMIT) * 100));
 
   const whatsappUrl = `https://wa.me/919355701335?text=${encodeURIComponent(
-    `Hi Mr & Mrs Masala! 👋\n\nMujhe yeh order karna hai:\n\n${items.map((i) => `• ${i.name} (${i.hindiName}) x ${i.qty} = ₹${i.price * i.qty}`).join("\n")}\n\n*Total: ₹${cartTotal}*\n\nKripya delivery details bhejen. 🙏`
+    `Hi Mr & Mrs Masala! 👋\n\nMujhe yeh order karna hai:\n\n${items.map((i) => `• ${i.name} (${i.weight || "pack"}) x ${i.qty} = ₹${i.price * i.qty}`).join("\n")}\n\n*Total: ₹${cartTotal}*\n\nKripya delivery details bhejen. 🙏`
   )}`;
 
   return (
@@ -56,23 +57,25 @@ export default function CartSidebar() {
               <p className="text-gray-400 text-sm mt-1">Masale add karo!</p>
             </div>
           ) : (
-            items.map((item) => (
-              <div key={item.id} className="flex gap-3 p-3 bg-gray-50 rounded-2xl border border-gray-100 group">
-                <div className="w-16 h-16 bg-white rounded-xl border border-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0 p-1">
-                  {item.image ? (
-                    <img src={item.image} alt={item.name} className="w-full h-full object-contain" />
-                  ) : (
-                    <span className="text-2xl">{item.emoji || "🌿"}</span>
-                  )}
+            items.map((item) => {
+              const key = item.key || cartLineKey(item.id, item.weight);
+              return (
+              <div key={key} className="flex gap-3 p-3 bg-gray-50 rounded-2xl border border-gray-100 group">
+                <div className="w-16 h-16 bg-white rounded-xl border border-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0">
+                  <ProductVisual
+                    product={item}
+                    imgClassName="w-full h-full object-contain p-1"
+                    emojiClassName="text-2xl"
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between">
                     <div>
                       <h4 className="font-medium text-gray-900 text-sm">{item.name}</h4>
-                      <p className="text-[11px] text-gray-400">{item.weight}</p>
+                      <p className="text-[11px] text-gray-400">{item.weight || "Pack"}</p>
                     </div>
                     <button
-                      onClick={() => removeItem(item.id)}
+                      onClick={() => removeItem(key)}
                       className="p-1.5 hover:bg-red-50 rounded-lg transition-colors"
                       aria-label={`${item.name} remove karein`}
                     >
@@ -82,7 +85,7 @@ export default function CartSidebar() {
                   <div className="flex items-center justify-between mt-2.5">
                     <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg overflow-hidden">
                       <button
-                        onClick={() => updateQty(item.id, item.qty - 1)}
+                        onClick={() => updateQty(key, item.qty - 1)}
                         className="w-7 h-7 flex items-center justify-center hover:bg-gray-50 transition-colors"
                         aria-label="Quantity kam karein"
                       >
@@ -90,7 +93,7 @@ export default function CartSidebar() {
                       </button>
                       <span className="text-sm font-medium w-7 text-center text-gray-900">{item.qty}</span>
                       <button
-                        onClick={() => updateQty(item.id, item.qty + 1)}
+                        onClick={() => updateQty(key, item.qty + 1)}
                         className="w-7 h-7 flex items-center justify-center hover:bg-gray-50 transition-colors"
                         aria-label="Quantity badhayein"
                       >
@@ -101,7 +104,8 @@ export default function CartSidebar() {
                   </div>
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
 

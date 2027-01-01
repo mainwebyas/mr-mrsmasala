@@ -122,6 +122,7 @@ export function createOrder({
       name: i.name,
       hindiName: i.hindiName,
       qty: i.qty,
+      weight: i.weight || "",
       price: i.price,
     })),
     total,
@@ -157,7 +158,7 @@ export async function syncOrderToServer(order) {
   const rawItems = Array.isArray(order.items) ? order.items : [];
   const items = rawItems
     .filter((i) => i && i.id != null)
-    .map((i) => ({ id: i.id, qty: i.qty }));
+    .map((i) => ({ id: i.id, qty: i.qty, weight: i.weight || "" }));
   if (!items.length) return { ok: false, error: "Order items adhure hain." };
 
   const ctl = new AbortController();

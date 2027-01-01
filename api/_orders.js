@@ -4,7 +4,7 @@
 // Ye file underscore se shuru hoti hai — Vercel ise public API route nahi banata.
 
 import crypto from "node:crypto";
-import { products } from "../src/data.js";
+import { products, findVariant } from "../src/data.js";
 
 export const FREE_DELIVERY_ABOVE = 499;
 export const DELIVERY_FEE = 49;
@@ -93,9 +93,13 @@ export function computeCart(items) {
     const product = PRODUCT_MAP.get(id);
     if (!product) return { error: "Cart me koi galat item hai." };
     const qty = Math.max(1, Math.min(99, parseInt(it && it.qty, 10) || 1));
-    const price = Number(product.price);
+    const requestedWeight = clip(it && it.weight, 40);
+    const variant = findVariant(product, requestedWeight);
+    if (!variant) return { error: "Cart me koi galat pack size hai." };
+    const price = Number(variant.price);
+    if (!Number.isFinite(price) || price <= 0) return { error: "Cart me koi galat item hai." };
     subtotal += price * qty;
-    summary.push({ id, qty, price, name: product.name });
+    summary.push({ id, qty, price, name: product.name, weight: variant.weight });
   }
 
   if (subtotal < 1) return { error: "Amount bahut kam hai." };
@@ -138,7 +142,7 @@ function splitItemTokens(tokens) {
 }
 
 export function buildNotes({ orderId, customer, payment, cart, status, paymentId, paidAt }) {
-  const tokens = cart.summary.map((i) => `${i.id}x${i.qty}@${i.price}`);
+  const tokens = cart.summary.map((i) => `${i.id}x${i.qty}@${i.price}${i.weight ? `~${i.weight}` : ""}`);
   const chunks = splitItemTokens(tokens);
   const isCod = payment === "COD";
   const isPaid = status === "PAID" || Boolean(paymentId) || Boolean(paidAt);
@@ -180,18 +184,21 @@ function parseCompactItems(notes) {
   if (compact) {
     const out = [];
     for (const tok of compact.split("|")) {
-      const m = /^(\d+)x(\d+)@(\d+)$/.exec(String(tok).trim());
+      const m = /^(\d+)x(\d+)@(\d+)(?:~(.+))?$/.exec(String(tok).trim());
       if (!m) continue;
       const id = Number(m[1]);
       const qty = Math.max(1, Math.min(99, Number(m[2]) || 1));
       const savedPrice = Math.max(0, Number(m[3]) || 0);
+      const weight = m[4] ? clip(m[4], 40) : "";
       const p = PRODUCT_MAP.get(id);
+      const fallback = p && findVariant(p, weight);
       out.push({
         id,
         name: p ? p.name : `Product #${id}`,
         hindiName: p?.hindiName || "",
         qty,
-        price: savedPrice || Number(p?.price || 0),
+        weight,
+        price: savedPrice || Number(fallback?.price || p?.price || 0),
       });
     }
     return out;
@@ -208,7 +215,7 @@ function parseCompactItems(notes) {
             const qty = Math.max(1, Math.min(99, Number(it && it.qty) || 1));
             const p = PRODUCT_MAP.get(id);
             if (!p) return null;
-            return { id, name: p.name, hindiName: p.hindiName || "", qty, price: Number(p.price) || 0 };
+            return { id, name: p.name, hindiName: p.hindiName || "", qty, weight: "", price: Number(p.price) || 0 };
           })
           .filter(Boolean);
       }

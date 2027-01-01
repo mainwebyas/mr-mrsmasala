@@ -1,13 +1,22 @@
 import { createContext, useContext, useState, useEffect } from "react";
+import { findVariant, getVariants } from "../data";
 
 const CartContext = createContext();
-const CART_KEY = "os_cart";
+// Catalog/pack-size model badla hai, isliye nayi cart key — purani cart automatically reset.
+const CART_KEY = "os_cart_v2";
+
+export function cartLineKey(id, weight) {
+  return `${id}__${weight || ""}`;
+}
 
 function loadCart() {
   try {
     const v = localStorage.getItem(CART_KEY);
     const parsed = v ? JSON.parse(v) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((i) => i && i.id != null && Number(i.price) > 0)
+      .map((i) => ({ ...i, key: i.key || cartLineKey(i.id, i.weight) }));
   } catch {
     return [];
   }
@@ -25,24 +34,46 @@ export function CartProvider({ children }) {
     }
   }, [items]);
 
-  const addItem = (product, qty = 1) => {
+  // addItem(product, qty, variant) — variant { weight, price, originalPrice } ya weight string.
+  // Same product ka alag pack size cart me alag line banega.
+  const addItem = (product, qty = 1, variant) => {
+    if (!product) return;
+    const v =
+      typeof variant === "string"
+        ? findVariant(product, variant)
+        : variant || getVariants(product)[0];
+    if (!v) return;
+    const key = cartLineKey(product.id, v.weight);
     setItems((prev) => {
-      const existing = prev.find((i) => i.id === product.id);
+      const existing = prev.find((i) => (i.key || cartLineKey(i.id, i.weight)) === key);
       if (existing) {
         return prev.map((i) =>
-          i.id === product.id ? { ...i, qty: i.qty + qty } : i
+          (i.key || cartLineKey(i.id, i.weight)) === key ? { ...i, qty: i.qty + qty } : i
         );
       }
-      return [...prev, { ...product, qty }];
+      return [
+        ...prev,
+        {
+          ...product,
+          key,
+          qty,
+          weight: v.weight,
+          price: v.price,
+          originalPrice: v.originalPrice,
+        },
+      ];
     });
     setOpen(true);
   };
 
-  const removeItem = (id) => setItems((prev) => prev.filter((i) => i.id !== id));
+  const removeItem = (key) =>
+    setItems((prev) => prev.filter((i) => (i.key || cartLineKey(i.id, i.weight)) !== key));
 
-  const updateQty = (id, qty) => {
-    if (qty < 1) return removeItem(id);
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, qty } : i)));
+  const updateQty = (key, qty) => {
+    if (qty < 1) return removeItem(key);
+    setItems((prev) =>
+      prev.map((i) => ((i.key || cartLineKey(i.id, i.weight)) === key ? { ...i, qty } : i))
+    );
   };
 
   const clearCart = () => setItems([]);

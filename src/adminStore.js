@@ -1,7 +1,9 @@
 import { products as defaultProducts } from "./data";
 import { apiUrl } from "./api";
 
-const PKEY = "os_products";
+// Catalog model update (categories + pack-size variants) — nayi key taaki purana
+// browser-local cache naye live catalog ko override na kare.
+const PKEY = "os_products_v2";
 const OSTATUS_KEY = "os_order_status";
 const AUTH_KEY = "os_admin_auth";
 const TOKEN_KEY = "os_admin_token";

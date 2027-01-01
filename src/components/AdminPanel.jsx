@@ -66,7 +66,9 @@ function formatDateTime(ts) {
 function itemsSummary(order) {
   const items = Array.isArray(order.items) ? order.items : [];
   if (!items.length) return "Items ka detail nahi hai";
-  return items.map((it) => `${it.name || "Item"} × ${it.qty || 1}`).join(", ");
+  return items
+    .map((it) => `${it.name || "Item"}${it.weight ? ` (${it.weight})` : ""} × ${it.qty || 1}`)
+    .join(", ");
 }
 
 function useAllOrders(refreshKey, onUnauthorized) {
@@ -436,7 +438,8 @@ function OrdersTab({ refreshKey, bump, onUnauthorized }) {
                               className="flex items-center justify-between gap-3 border-b border-gray-50 py-1 last:border-0"
                             >
                               <span className="text-sm">
-                                {it.name} × {it.qty}{" "}
+                                {it.name}
+                                {it.weight && <span className="text-gray-400"> ({it.weight})</span>} × {it.qty}{" "}
                                 <span className="text-xs text-gray-400">@ ₹{it.price}</span>
                               </span>
                               <span className="text-sm font-semibold text-[#1a1a1a]">

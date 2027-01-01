@@ -4,74 +4,184 @@
   "whatsapp": "https://wa.me/919355701335",
   "email": "mrandmrsmasala9355@gmail.com",
   "address": "Mr & Mrs Masala Spices, India",
-  "delivery": "All India delivery. Combo pack par FREE delivery. Single product par order confirm hote time delivery charge bataya jayega. Aam taur par 3-5 din me pahunch jata hai.",
-  "payment": "Cash on Delivery (COD) aur UPI dono available hai. Order confirm hote time aap bata sakte ho.",
+  "delivery": "All India delivery. ₹499 se zyada order par delivery FREE hai; usse kam par ₹49 delivery charge lagta hai. Aam taur par 3-5 din me order pahunch jata hai.",
+  "payment": "Cash on Delivery (COD), UPI, Card aur Razorpay — sab options website checkout par available hain.",
   "products": [
     {
       "id": 1,
       "key": "haldi",
       "name": "Organic Haldi Powder",
       "hindiName": "हल्दी पाउडर",
-      "price": 179,
-      "originalPrice": 249,
-      "weight": "200g",
-      "tagline": "Sona jaise shuddh organic haldi",
-      "desc": "High curcumin wali premium haldi. Immunity, skin aur heart ke liye faydemand. 100% chemical-free."
+      "price": 99,
+      "originalPrice": 139,
+      "weight": "100g",
+      "tagline": "Sona jaise shuddh haldi",
+      "desc": "Barik peesa shuddh haldi powder. 100g, 250g, 500g aur 1kg packs available hain."
     },
     {
       "id": 2,
       "key": "mirch",
       "name": "Organic Lal Mirch Powder",
       "hindiName": "लाल मिर्च पाउडर",
-      "price": 149,
-      "originalPrice": 199,
-      "weight": "200g",
-      "tagline": "Teez swad, bhari khusboo",
-      "desc": "Bina chemical ke teekhi lal mirch. Natural lal rang, koi artificial color nahi."
+      "price": 75,
+      "originalPrice": 99,
+      "weight": "100g",
+      "tagline": "Teez swad, bhari khushboo, pure",
+      "desc": "Pure lal mirch powder, bina artificial colour ke. 100g, 250g, 500g aur 1kg packs available hain."
     },
     {
       "id": 3,
       "key": "dhaniya",
       "name": "Organic Dhaniya Powder",
       "hindiName": "धनिया पाउडर",
-      "price": 139,
-      "originalPrice": 179,
-      "weight": "200g",
-      "tagline": "Mild swad, meethi khusboo",
-      "desc": "Taza pisa dhaniya, bina pesticide ke. Daal-sabzi me jaan daal de."
+      "price": 79,
+      "originalPrice": 99,
+      "weight": "100g",
+      "tagline": "Mild swad, meethi khushboo",
+      "desc": "Organic dhaniya ka shuddh powder. 100g, 250g, 500g aur 1kg packs available hain."
     },
     {
       "id": 4,
       "key": "jeera",
       "name": "Organic Jeera Powder",
       "hindiName": "जीरा पाउडर",
-      "price": 149,
-      "originalPrice": 199,
-      "weight": "200g",
-      "tagline": "Pachan ka dost",
-      "desc": "Khushboodar jeera, pachan ke liye best. Iron se bharpur, koi chemical residue nahi."
+      "price": 85,
+      "originalPrice": 109,
+      "weight": "100g",
+      "tagline": "Khushboo bhara jeera",
+      "desc": "Halka bhuna jeera powder. 100g, 250g, 500g aur 1kg packs available hain."
     },
     {
       "id": 5,
       "key": "garam",
       "name": "Organic Garam Masala",
       "hindiName": "गरम मसाला",
-      "price": 199,
-      "originalPrice": 279,
-      "weight": "150g",
-      "tagline": "12+ masalo ka perfect blend",
-      "desc": "12+ organic masalo ka hand-blended mix. Biryani, paneer sab ke liye. FSSAI certified, No MSG."
+      "price": 139,
+      "originalPrice": 189,
+      "weight": "100g",
+      "tagline": "Khushboo wale masalon ka classic blend",
+      "desc": "Classic garam masala blend. 100g, 250g, 500g aur 1kg packs available hain."
+    },
+    {
+      "id": 7,
+      "key": "sabut-haldi",
+      "name": "Sabut Haldi",
+      "hindiName": "साबुत हल्दी",
+      "price": 55,
+      "originalPrice": 55,
+      "weight": "100g",
+      "tagline": "Khada haldi — taaza khushboo ke liye",
+      "desc": "Sookhi sabut haldi ki ganthiyan — tadke, achaar aur kadhayein ke liye. 100g se 1kg tak packs."
+    },
+    {
+      "id": 8,
+      "key": "sabut-lal-mirch",
+      "name": "Sabut Lal Mirch",
+      "hindiName": "साबुत लाल मिर्च",
+      "price": 69,
+      "originalPrice": 69,
+      "weight": "100g",
+      "tagline": "Tadke aur achaar ka asli rang",
+      "desc": "Sookhi sabut lal mirch — tadke, achaar aur ghar par powder banane ke liye. 100g se 1kg tak packs."
+    },
+    {
+      "id": 10,
+      "key": "sabut-jeera",
+      "name": "Sabut Jeera",
+      "hindiName": "साबुत जीरा",
+      "price": 69,
+      "originalPrice": 69,
+      "weight": "100g",
+      "tagline": "Sugandhit jeera — tadke ki jaan",
+      "desc": "Sugandhit sabut jeera — tadke, jeera paani aur dry roast ke liye. 100g se 1kg tak packs."
+    },
+    {
+      "id": 11,
+      "key": "sabut-kali-mirch",
+      "name": "Sabut Kali Mirch",
+      "hindiName": "साबुत काली मिर्च",
+      "price": 119,
+      "originalPrice": 119,
+      "weight": "100g",
+      "tagline": "Teekhi khushboo, poora swad",
+      "desc": "Sabut kali mirch — soups, curries aur ghar par taaza powder ke liye. 100g se 1kg tak packs."
+    },
+    {
+      "id": 12,
+      "key": "dalchini",
+      "name": "Dalchini",
+      "hindiName": "दालचीनी",
+      "price": 89,
+      "originalPrice": 89,
+      "weight": "100g",
+      "tagline": "Warm, sweet khushboo ka khazana",
+      "desc": "Sugandhit dalchini ki chhal — chai, sweets, biryani aur garam masala ke liye. 100g se 1kg tak packs."
+    },
+    {
+      "id": 23,
+      "key": "kali-mirch-powder",
+      "name": "Kali Mirch Powder",
+      "hindiName": "काली मिर्च पाउडर",
+      "price": 139,
+      "originalPrice": 139,
+      "weight": "100g",
+      "tagline": "Taaza peesa, teekha aur khushboo bhara",
+      "desc": "Sabut kali mirch se peesa powder — soups, fries, curries aur chaat ke liye. 100g se 1kg tak packs."
+    },
+    {
+      "id": 24,
+      "key": "kashmiri-lal-mirch-powder",
+      "name": "Kashmiri Lal Mirch Powder",
+      "hindiName": "कश्मीरी लाल मिर्च पाउडर",
+      "price": 99,
+      "originalPrice": 99,
+      "weight": "100g",
+      "tagline": "Gehra rang, halki teekh",
+      "desc": "Kashmiri lal mirch ka chamakdar powder — gehre lal rang aur halki teekh ke liye. 100g se 1kg tak packs."
+    },
+    {
+      "id": 35,
+      "key": "chana-masala",
+      "name": "Chana Masala",
+      "hindiName": "चना मसाला",
+      "price": 99,
+      "originalPrice": 99,
+      "weight": "100g",
+      "tagline": "Chole aur chane ke liye ghar jaisa swad",
+      "desc": "Chole, kale chane aur chana chaat ke liye balanced masala blend. 100g se 1kg tak packs."
+    },
+    {
+      "id": 36,
+      "key": "pav-bhaji-masala",
+      "name": "Pav Bhaji Masala",
+      "hindiName": "पाव भाजी मसाला",
+      "price": 109,
+      "originalPrice": 109,
+      "weight": "100g",
+      "tagline": "Mumbai-style pav bhaji ka swad",
+      "desc": "Khushboo bhara pav bhaji masala — restaurant jaisa swad ghar par. 100g se 1kg tak packs."
     },
     {
       "id": 6,
       "key": "combo",
-      "name": "Complete Organic Combo Set",
-      "hindiName": "पूरा स्वाद कॉम्बो",
-      "price": 749,
-      "originalPrice": 999,
-      "weight": "950g total",
-      "tagline": "Saare 5 masale ek saath + FREE delivery",
-      "desc": "5 signature masale premium gift box me. 30% bachat + free delivery + eco-friendly packing."
+      "name": "Complete Kitchen Combo",
+      "hindiName": "किचन कॉम्बो",
+      "price": 449,
+      "originalPrice": 485,
+      "weight": "5 × 100g packs",
+      "tagline": "5 essential masale, ek value bundle me",
+      "desc": "Haldi Powder, Lal Mirch Powder, Dhaniya Powder, Jeera Powder aur Garam Masala — 5 essential spices ek bundle me. 5×100g ke alawa 5×250g, 5×500g aur 5×1kg packs bhi available hain; alag-alag kharidne se behtar daam."
+    },
+    {
+      "id": 42,
+      "key": "sabut-tadka-combo",
+      "name": "Sabut Tadka Combo",
+      "hindiName": "साबुत तड़का कॉम्बो",
+      "price": 209,
+      "originalPrice": 226,
+      "weight": "4 × 100g packs",
+      "tagline": "Roz ke tadke ke 4 zaroori sabut masale",
+      "desc": "Sabut Jeera, Rai, Methi Dana aur Sabut Lal Mirch — tadke ka complete kit. 4×100g, 4×250g, 4×500g aur 4×1kg packs available hain."
     }
   ]
 }

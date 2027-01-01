@@ -90,10 +90,10 @@ function NotFound() {
   );
 }
 
-const DEFAULT_TITLE = "Mr & Mrs Masala | 100% Pure Organic Indian Spices";
+const DEFAULT_TITLE = "Mr & Mrs Masala | Sabut Masale, Pise Masale & Combo Packs";
 const ROUTE_TITLES = {
   "/": DEFAULT_TITLE,
-  "/products": "All Products | Mr & Mrs Masala",
+  "/products": "Sabut Masale, Pise Masale & Combo Packs | Mr & Mrs Masala",
   "/recipes": "Recipes | Mr & Mrs Masala Kitchen",
   "/shipping": "Shipping Policy | Mr & Mrs Masala",
   "/terms": "Terms of Service | Mr & Mrs Masala",

@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { useCart } from "../context/CartContext";
+import { useCart, cartLineKey } from "../context/CartContext";
 import { getProducts } from "../adminStore";
+import { CATEGORY_META, findVariant, getVariants } from "../data";
 import ProductCard from "./ProductCard";
+import ProductVisual from "./ProductVisual";
 import PincodeCheck from "./PincodeCheck";
 import {
   ShoppingCart,
@@ -17,23 +19,72 @@ import {
   BadgeCheck,
   ChefHat,
   PackageCheck,
+  Sparkles,
 } from "lucide-react";
+
+const BADGES_BY_CATEGORY = {
+  "Sabut Masale": [
+    { icon: Leaf, label: "100% Pure" },
+    { icon: PackageCheck, label: "Whole Spices" },
+    { icon: BadgeCheck, label: "FSSAI Certified" },
+    { icon: ShieldCheck, label: "No Artificial Colour" },
+  ],
+  "Pise Masale": [
+    { icon: Leaf, label: "100% Pure" },
+    { icon: Cog, label: "Small Batch Grinding" },
+    { icon: BadgeCheck, label: "FSSAI Certified" },
+    { icon: ShieldCheck, label: "No Artificial Colour" },
+  ],
+  Blend: [
+    { icon: Leaf, label: "100% Pure" },
+    { icon: Cog, label: "Small Batch Blending" },
+    { icon: BadgeCheck, label: "FSSAI Certified" },
+    { icon: ShieldCheck, label: "No Added Colour" },
+  ],
+  Combo: [
+    { icon: Leaf, label: "100% Pure" },
+    { icon: Sparkles, label: "Curated Bundle" },
+    { icon: BadgeCheck, label: "FSSAI Certified" },
+    { icon: PackageCheck, label: "Zip-lock Freshness" },
+  ],
+};
+
+const USAGE_BY_CATEGORY = {
+  "Sabut Masale":
+    "Tadke ke liye garam tel/ghee me daal kar halka bhunein. Biryani, pulao ya gravy me tadke ke saath use karein; ghar par taaza powder chahiye to halka bhun kar pees lein.",
+  "Pise Masale":
+    "½–1 chammach per dish, swad anusar. Tadka ya gravy me daalne se pehle halka sa bhunein — khushboo double ho jaati hai.",
+  Blend:
+    "1–2 chammach per dish, swad anusar. Sabzi ya gravy ke end me daal kar 2–3 minute dhimmi aanch par pakayein taaki masala khul jaye.",
+  Combo:
+    "Har pack ko apni zaroorat ke hisaab se use karein. Combo ka pack size upar se chunein — 100g starter packs se 1kg family packs tak.",
+};
 
 export default function ProductDetail() {
   const { slug } = useParams();
   const product = getProducts().find((p) => p.slug === slug);
   const { addItem, items } = useCart();
+  const variants = product ? getVariants(product) : [];
+  const [selectedWeight, setSelectedWeight] = useState(variants[0]?.weight || "");
   const [qty, setQty] = useState(1);
 
   useEffect(() => {
     if (!product) return;
-    document.title = `${product.name} — 100% Organic | Mr & Mrs Masala`;
+    setSelectedWeight(getVariants(product)[0]?.weight || "");
+    setQty(1);
+  }, [slug]);
+
+  useEffect(() => {
+    if (!product) return;
+    const variantList = getVariants(product);
+    const range = variantList.length > 1 ? `${variantList[0].weight}–${variantList[variantList.length - 1].weight}` : product.weight || "";
+    document.title = `${product.name} — 100% Pure | Mr & Mrs Masala`;
     const meta = document.querySelector('meta[name="description"]');
     const prev = meta ? meta.getAttribute("content") : null;
     if (meta) {
       meta.setAttribute(
         "content",
-        `${product.name} (${product.weight}) — ${product.tagline}. 100% pure aur FSSAI certified organic masala.`
+        `${product.name} (${range}) — ${product.tagline}. 100% pure aur FSSAI certified masala, 100g se 1kg packs tak.`
       );
     }
     return () => {
@@ -52,10 +103,15 @@ export default function ProductDetail() {
     );
   }
 
-  const inCart = items.some((i) => i.id === product.id);
-  const hasMrp = Number(product.originalPrice) > Number(product.price);
-  const discount = hasMrp ? Math.round((1 - product.price / product.originalPrice) * 100) : 0;
-  const total = product.price * qty;
+  const variant = findVariant(product, selectedWeight) || variants[0] || { weight: product.weight, price: product.price, originalPrice: product.originalPrice };
+  const meta = CATEGORY_META[product.category] || { name: product.category || "Masala" };
+  const isCombo = product.category === "Combo";
+  const price = Number(variant.price) || 0;
+  const originalPrice = Number(variant.originalPrice) || price;
+  const hasMrp = originalPrice > price;
+  const discount = hasMrp ? Math.round((1 - price / originalPrice) * 100) : 0;
+  const total = price * qty;
+  const inCart = items.some((i) => (i.key || cartLineKey(i.id, i.weight)) === cartLineKey(product.id, variant.weight));
 
   const allProducts = getProducts();
   const related = allProducts
@@ -64,15 +120,11 @@ export default function ProductDetail() {
     .slice(0, 4);
 
   const whatsappUrl = `https://wa.me/919355701335?text=${encodeURIComponent(
-    `Hi Mr & Mrs Masala! 👋\n\nMujhe yeh order karna hai:\n\n*${product.name}* (${product.hindiName})\nQuantity: ${qty}\nPrice: ₹${product.price} x ${qty} = ₹${total}\nWeight: ${product.weight}\n\nKripya delivery details bhejen. 🙏`
+    `Hi Mr & Mrs Masala! 👋\n\nMujhe yeh order karna hai:\n\n*${product.name}* (${product.hindiName})\nQuantity: ${qty}\nPrice: ₹${price} x ${qty} = ₹${total}\nPack size: ${variant.weight}\n\nKripya delivery details bhejen. 🙏`
   )}`;
 
-  const purityBadges = [
-    { icon: Leaf, label: "100% Pure" },
-    { icon: Cog, label: "Small Batch Grinding" },
-    { icon: BadgeCheck, label: "FSSAI Certified" },
-    { icon: ShieldCheck, label: "No Artificial Colour" },
-  ];
+  const purityBadges = BADGES_BY_CATEGORY[product.category] || BADGES_BY_CATEGORY["Pise Masale"];
+  const usageText = USAGE_BY_CATEGORY[product.category] || USAGE_BY_CATEGORY["Pise Masale"];
 
   return (
     <section className="min-h-screen bg-white pt-[136px] lg:pt-[158px] pb-16">
@@ -87,12 +139,18 @@ export default function ProductDetail() {
 
         <div className="grid md:grid-cols-2 gap-10 lg:gap-16 items-start">
           <div className="relative md:sticky md:top-[170px]">
-            {hasMrp && (
+            {discount > 0 && (
               <div className="absolute top-3 right-3 z-10 bg-green-600 text-white text-sm font-bold px-4 py-1.5 rounded-full shadow-md">
                 {discount}% OFF
               </div>
             )}
-            <div className="bg-gradient-to-br from-gray-50 to-green-50/30 rounded-3xl border border-gray-100 p-8 sm:p-12 flex items-center justify-center overflow-hidden">
+            <div
+              className={`rounded-3xl border border-gray-100 overflow-hidden ${
+                product.image
+                  ? "bg-gradient-to-br from-gray-50 to-green-50/30 p-8 sm:p-12 flex items-center justify-center"
+                  : "bg-[#fbfaf7]"
+              }`}
+            >
               {product.image ? (
                 <img
                   src={product.image}
@@ -101,7 +159,9 @@ export default function ProductDetail() {
                   className="w-full max-w-[280px] h-auto object-contain animate-float"
                 />
               ) : (
-                <div className="text-[100px] opacity-20 animate-float">🌿</div>
+                <div className="w-full aspect-square">
+                  <ProductVisual product={product} emojiClassName="text-[7rem] sm:text-[9rem]" />
+                </div>
               )}
             </div>
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -119,9 +179,12 @@ export default function ProductDetail() {
 
           <div className="space-y-6">
             <div>
-              <span className="inline-block bg-green-50 text-green-700 text-xs font-semibold px-3 py-1.5 rounded-full border border-green-200 mb-3 uppercase tracking-wider">
-                {product.category}
-              </span>
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <span className="inline-block bg-green-50 text-green-700 text-xs font-semibold px-3 py-1.5 rounded-full border border-green-200 uppercase tracking-wider">
+                  {meta.name}
+                </span>
+                <span className="text-[11px] font-medium text-gray-400">{meta.english}</span>
+              </div>
               <h1 className="font-['Cormorant_Garamond'] text-4xl sm:text-5xl font-bold text-gray-900 leading-tight">
                 {product.name}
               </h1>
@@ -130,11 +193,11 @@ export default function ProductDetail() {
             </div>
 
             <div className="flex items-baseline gap-3 flex-wrap">
-              <span className="text-4xl font-bold text-green-700">₹{product.price}</span>
-              {hasMrp && <span className="text-lg text-gray-400 line-through">₹{product.originalPrice}</span>}
+              <span className="text-4xl font-bold text-green-700">₹{price}</span>
+              {hasMrp && <span className="text-lg text-gray-400 line-through">₹{originalPrice}</span>}
               {hasMrp && (
                 <span className="bg-green-100 text-green-700 text-sm font-bold px-3 py-1 rounded-full">
-                  Save ₹{product.originalPrice - product.price}
+                  Save ₹{originalPrice - price}
                 </span>
               )}
             </div>
@@ -142,7 +205,7 @@ export default function ProductDetail() {
             <p className="text-gray-600 leading-relaxed text-[15px]">{product.description}</p>
 
             <div className="flex flex-wrap gap-2">
-              {product.benefits.map((b, i) => (
+              {(product.benefits || []).map((b, i) => (
                 <span key={i} className="flex items-center gap-1.5 bg-gray-50 text-gray-600 text-sm px-4 py-2 rounded-full border border-gray-100">
                   <Check className="w-3.5 h-3.5 text-green-600 flex-shrink-0" />
                   {b}
@@ -150,18 +213,42 @@ export default function ProductDetail() {
               ))}
             </div>
 
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <span className="font-medium text-gray-700">Weight:</span>
-              <span className="bg-gray-100 px-3 py-1 rounded-full text-gray-600">{product.weight}</span>
-              {product.inStock === false ? (
-                <span className="bg-red-50 text-red-600 border border-red-100 px-3 py-1 rounded-full text-xs font-semibold">
-                  Out of Stock
-                </span>
-              ) : (
-                <span className="bg-green-50 text-green-700 border border-green-100 px-3 py-1 rounded-full text-xs font-semibold">
-                  In Stock
-                </span>
-              )}
+            {/* Pack size selector — 100g se 1kg tak */}
+            <div>
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <span className="text-sm font-semibold text-gray-800">Pack Size chunein</span>
+                {product.inStock === false ? (
+                  <span className="bg-red-50 text-red-600 border border-red-100 px-3 py-1 rounded-full text-xs font-semibold">
+                    Out of Stock
+                  </span>
+                ) : (
+                  <span className="bg-green-50 text-green-700 border border-green-100 px-3 py-1 rounded-full text-xs font-semibold">
+                    In Stock
+                  </span>
+                )}
+              </div>
+              <div className={`grid gap-2 ${isCombo ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-4"}`}>
+                {variants.map((v) => {
+                  const selected = v.weight === variant.weight;
+                  return (
+                    <button
+                      key={v.weight}
+                      type="button"
+                      onClick={() => setSelectedWeight(v.weight)}
+                      aria-pressed={selected}
+                      className={`rounded-xl border px-3 py-2.5 text-left transition-all ${
+                        selected
+                          ? "border-[#16a34a] bg-green-50 text-[#166534] shadow-sm"
+                          : "border-gray-200 bg-white text-gray-600 hover:border-[#16a34a]"
+                      }`}
+                    >
+                      <span className="block text-xs font-bold whitespace-nowrap">{v.weight}</span>
+                      <span className="block text-[11px] font-medium opacity-75 mt-0.5">₹{v.price}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-gray-400 mt-2">Har masala 100g, 250g, 500g aur 1kg pack me available hai. Combo packs me har spice ka yahi pack size hota hai.</p>
             </div>
 
             <div className="flex items-center gap-4 pt-2">
@@ -184,9 +271,9 @@ export default function ProductDetail() {
               </div>
 
               <button
-                onClick={() => addItem(product, qty)}
+                onClick={() => addItem(product, qty, variant)}
                 disabled={product.inStock === false}
-                className={`flex-1 flex items-center justify-center gap-2.5 py-3.5 rounded-xl font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`flex-1 flex items-center justify-center gap-2.5 py-3.5 px-3 rounded-xl font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                   inCart
                     ? "bg-green-50 text-green-700 border border-green-200"
                     : "bg-green-600 text-white hover:bg-green-700 shadow-md shadow-green-200 hover:shadow-lg"
@@ -216,10 +303,7 @@ export default function ProductDetail() {
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#16a34a]">
                   <ChefHat className="w-4 h-4" /> Kaise Use Karein
                 </div>
-                <p className="text-sm text-gray-500 mt-2 leading-relaxed">
-                  ½–1 chammach per dish, swad anusar. Tadka ya gravy me daalne se pehle halka sa bhunein —
-                  khushboo double ho jaati hai.
-                </p>
+                <p className="text-sm text-gray-500 mt-2 leading-relaxed">{usageText}</p>
               </div>
               <div className="rounded-2xl border border-gray-100 p-4">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#8a6a2f]">
@@ -249,7 +333,7 @@ export default function ProductDetail() {
                 <div className="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center">
                   <Leaf className="w-5 h-5 text-green-600" />
                 </div>
-                <span className="text-xs text-gray-500 font-medium">100% Natural</span>
+                <span className="text-xs text-gray-500 font-medium">100% Pure</span>
               </div>
             </div>
           </div>

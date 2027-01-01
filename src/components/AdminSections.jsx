@@ -17,25 +17,27 @@ import {
   exportAll,
 } from "../adminStore";
 import { formatDate } from "../store";
+import { WEIGHT_VARIANTS, getVariants } from "../data";
 import { SectionTitle, Empty, Btn, Field, inputCls, Stars } from "./admin-ui";
 
-const CATS = ["Single Spice", "Blend", "Combo"];
+const CATS = ["Sabut Masale", "Pise Masale", "Blend", "Combo"];
 
 const blankProduct = () => ({
   id: "p" + Date.now(),
   slug: "",
   name: "",
+  englishName: "",
   hindiName: "",
   image: "",
+  emoji: "🌿",
+  accent: "#16a34a",
   tagline: "",
   shortDesc: "",
   description: "",
   benefits: [],
-  price: "",
-  originalPrice: "",
-  weight: "200g",
+  variants: WEIGHT_VARIANTS.map((v) => ({ weight: v.weight, price: "", originalPrice: "" })),
   inStock: true,
-  category: "Single Spice",
+  category: "Pise Masale",
 });
 
 export function ProductsTab({ refreshKey, bump }) {
@@ -56,12 +58,29 @@ export function ProductsTab({ refreshKey, bump }) {
   };
 
   const startEdit = (p) => {
-    setForm({ ...p, benefits: Array.isArray(p.benefits) ? p.benefits : [] });
+    const variants = getVariants(p).map((v) => ({
+      weight: String(v.weight || ""),
+      price: String(v.price ?? ""),
+      originalPrice: String(v.originalPrice ?? ""),
+    }));
+    setForm({
+      ...p,
+      englishName: p.englishName || "",
+      emoji: p.emoji || "🌿",
+      accent: p.accent || "#16a34a",
+      benefits: Array.isArray(p.benefits) ? p.benefits : [],
+      variants: variants.length ? variants : blankProduct().variants,
+    });
     setEditing(p.id);
     setMsg("");
   };
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const setVariant = (idx, key, value) =>
+    setForm((f) => ({
+      ...f,
+      variants: (f.variants || []).map((v, i) => (i === idx ? { ...v, [key]: value } : v)),
+    }));
 
   const onImageFile = (file) => {
     if (!file) return;
@@ -76,12 +95,24 @@ export function ProductsTab({ refreshKey, bump }) {
       setMsg("Product ka naam likho.");
       return;
     }
-    const price = Number(form.price);
-    if (!price || price <= 0) {
-      setMsg("Sahi price dalo.");
+    const variants = (form.variants || []).map((v, i) => {
+      const price = Number(v.price);
+      const mrp = Number(v.originalPrice);
+      return {
+        weight: String(v.weight || "").trim() || `Pack ${i + 1}`,
+        price,
+        originalPrice: mrp > price ? mrp : price,
+      };
+    });
+    if (!variants.length || variants.some((v) => !v.price || v.price <= 0)) {
+      setMsg("Har pack size ka sahi price dalo.");
       return;
     }
-    const mrp = Number(form.originalPrice);
+    if (new Set(variants.map((v) => v.weight.toLowerCase())).size !== variants.length) {
+      setMsg("Har pack size ka naam alag hona chahiye.");
+      return;
+    }
+    const first = variants[0];
     const slugBase = form.slug.trim() || slugify(form.name);
     let slug = slugBase;
     let n = 2;
@@ -92,8 +123,11 @@ export function ProductsTab({ refreshKey, bump }) {
       id: form.id,
       slug,
       name: form.name.trim(),
+      englishName: (form.englishName || "").trim(),
       hindiName: form.hindiName.trim(),
       image: form.image.trim(),
+      emoji: (form.emoji || "🌿").trim() || "🌿",
+      accent: (form.accent || "#16a34a").trim() || "#16a34a",
       tagline: form.tagline.trim(),
       shortDesc: form.shortDesc.trim(),
       description: form.description.trim(),
@@ -103,9 +137,10 @@ export function ProductsTab({ refreshKey, bump }) {
             .split(",")
             .map((s) => s.trim())
             .filter(Boolean),
-      price,
-      originalPrice: mrp > price ? mrp : price,
-      weight: form.weight.trim() || "200g",
+      variants,
+      price: first.price,
+      originalPrice: first.originalPrice,
+      weight: first.weight,
       inStock: !!form.inStock,
       category: form.category,
     };
@@ -130,7 +165,11 @@ export function ProductsTab({ refreshKey, bump }) {
     <div key={refreshKey}>
       <SectionTitle
         title="Products"
-        sub={productsCustomized() ? "Tumhare changes live site par dikh rahe hain." : "Abhi default products dikh rahe hain."}
+        sub={
+          productsCustomized()
+            ? "Ye changes sirf is browser me dikh rahe hain. Live site ke liye catalog update deploy hota hai."
+            : "Default catalog: Sabut Masale, Pise Masale, Blends aur Combos — har product 100g se 1kg tak."
+        }
         right={
           <div className="flex gap-2">
             {productsCustomized() && (
@@ -160,11 +199,8 @@ export function ProductsTab({ refreshKey, bump }) {
             <Field label="Hindi Name">
               <input value={form.hindiName} onChange={(e) => set("hindiName", e.target.value)} placeholder="हल्दी पाउडर" className={inputCls} />
             </Field>
-            <Field label="Price (₹) *">
-              <input value={form.price} onChange={(e) => set("price", e.target.value.replace(/\D/g, ""))} placeholder="179" inputMode="numeric" className={inputCls} />
-            </Field>
-            <Field label="MRP (₹) — discount ke liye">
-              <input value={form.originalPrice} onChange={(e) => set("originalPrice", e.target.value.replace(/\D/g, ""))} placeholder="249" inputMode="numeric" className={inputCls} />
+            <Field label="English Name (search ke liye)">
+              <input value={form.englishName} onChange={(e) => set("englishName", e.target.value)} placeholder="Turmeric Powder" className={inputCls} />
             </Field>
             <Field label="Category">
               <select value={form.category} onChange={(e) => set("category", e.target.value)} className={inputCls}>
@@ -173,8 +209,14 @@ export function ProductsTab({ refreshKey, bump }) {
                 ))}
               </select>
             </Field>
-            <Field label="Weight / Pack Size">
-              <input value={form.weight} onChange={(e) => set("weight", e.target.value)} placeholder="200g" className={inputCls} />
+            <Field label="Emoji (photo na ho to visual ke liye)">
+              <input value={form.emoji} onChange={(e) => set("emoji", e.target.value)} placeholder="🌶️" className={inputCls} />
+            </Field>
+            <Field label="Accent Color">
+              <div className="flex items-center gap-2">
+                <input type="color" value={form.accent || "#16a34a"} onChange={(e) => set("accent", e.target.value)} className="w-10 h-10 rounded-lg border border-gray-200 cursor-pointer" />
+                <input value={form.accent} onChange={(e) => set("accent", e.target.value)} placeholder="#16a34a" className={inputCls} />
+              </div>
             </Field>
             <Field label="Image URL">
               <input value={form.image} onChange={(e) => set("image", e.target.value)} placeholder="/image.jpeg ya https://..." className={inputCls} />
@@ -182,6 +224,43 @@ export function ProductsTab({ refreshKey, bump }) {
             <Field label="Ya photo upload karo">
               <input type="file" accept="image/*" onChange={(e) => onImageFile(e.target.files && e.target.files[0])} className="text-xs text-gray-500" />
             </Field>
+            <div className="sm:col-span-2">
+              <p className="text-xs font-semibold text-gray-600 mb-2">
+                Weight / Pack Size aur Price * (100g se 1kg tak)
+              </p>
+              <div className="space-y-2">
+                {(form.variants || []).map((v, idx) => (
+                  <div key={idx} className="grid grid-cols-3 gap-2">
+                    <input
+                      value={v.weight}
+                      onChange={(e) => setVariant(idx, "weight", e.target.value)}
+                      placeholder="100g"
+                      aria-label={`Pack ${idx + 1} weight`}
+                      className={inputCls}
+                    />
+                    <input
+                      value={v.price}
+                      onChange={(e) => setVariant(idx, "price", e.target.value.replace(/\D/g, ""))}
+                      placeholder="Price ₹"
+                      inputMode="numeric"
+                      aria-label={`Pack ${idx + 1} price`}
+                      className={inputCls}
+                    />
+                    <input
+                      value={v.originalPrice}
+                      onChange={(e) => setVariant(idx, "originalPrice", e.target.value.replace(/\D/g, ""))}
+                      placeholder="MRP ₹ (optional)"
+                      inputMode="numeric"
+                      aria-label={`Pack ${idx + 1} MRP`}
+                      className={inputCls}
+                    />
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] text-gray-400 mt-2">
+                Har row: pack size (jaise 100g / 250g / 500g / 1kg ya 100g × 5), selling price, aur optional MRP.
+              </p>
+            </div>
           </div>
           {form.image && (
             <img src={form.image} alt="preview" className="w-20 h-20 object-contain bg-gray-50 border border-gray-100 rounded-xl" />
@@ -235,7 +314,7 @@ export function ProductsTab({ refreshKey, bump }) {
                       {p.image ? (
                         <img src={p.image} alt="" className="w-10 h-10 object-contain bg-gray-50 rounded-lg border border-gray-100" />
                       ) : (
-                        <span className="w-10 h-10 bg-gray-50 rounded-lg flex items-center justify-center">🌿</span>
+                        <span className="w-10 h-10 bg-gray-50 rounded-lg flex items-center justify-center">{p.emoji || "🌿"}</span>
                       )}
                       <span>
                         <span className="block font-semibold text-[#1a1a1a]">{p.name}</span>
@@ -244,7 +323,18 @@ export function ProductsTab({ refreshKey, bump }) {
                     </div>
                   </td>
                   <td className="px-4 py-3 text-gray-600">{p.category}</td>
-                  <td className="px-4 py-3 font-bold text-[#1a1a1a]">₹{p.price}</td>
+                  <td className="px-4 py-3 font-bold text-[#1a1a1a]">
+                    {(() => {
+                      const prices = getVariants(p).map((v) => Number(v.price) || 0);
+                      if (!prices.length) return "—";
+                      const min = Math.min(...prices);
+                      const max = Math.max(...prices);
+                      return min === max ? `₹${min}` : `₹${min}–₹${max}`;
+                    })()}
+                    <span className="block text-[10px] font-medium text-gray-400">
+                      {getVariants(p).map((v) => v.weight).join(" · ")}
+                    </span>
+                  </td>
                   <td className="px-4 py-3">
                     <button
                       onClick={() => toggleStock(p)}

@@ -112,6 +112,30 @@ links hain.
 
 ---
 
+## Catalog, pack sizes aur pricing
+
+Catalog `src/data.js` me single source of truth hai:
+
+- **Sabut Masale** (16 whole spices), **Pise Masale** (16 ground spices),
+  **Blends** (8 masala blends) aur **Combo Packs** (5 curated bundles) — total 45 products.
+- Har single/blend product ke 4 pack sizes hote hain: **100g, 250g, 500g aur 1kg**.
+  Combo packs me pack sizes `100g × 5`, `250g × 5`, `500g × 5`, `1kg × 5` jaise hote hain.
+- Har product/variant ka price `variants` array me hota hai. Website product card/detail
+  par pack size select karke add-to-cart hota hai; cart me same product ke alag pack size
+  alag line banate hain.
+- Server (`api/_orders.js`) client ke bheje hue price par bharosa nahi karta — item ID,
+  quantity aur selected pack size se price khud calculate karta hai. Galat pack size reject
+  hota hai. Order notes me selected pack size bhi save hota hai taaki admin dashboard me
+  sahi detail dikhe.
+- Combo ka savings claim sirf actual bundle price vs separate packs ke sum se aata hai
+  (koi fake "Save 30%" wording nahi). Naye products jinki official MRP abhi set nahi hui,
+  unka MRP = selling price rakha gaya hai.
+- Admin `Products` tab me variants edit kar sakte ho, lekin wo changes sirf usi browser
+  ke `localStorage` me rehte hain. Live catalog change karne ke liye `src/data.js` update
+  karke deploy karna hota hai.
+
+---
+
 ## Deploy
 
 Repo Vercel pe import karo (Framework preset: **Vite**).
@@ -150,7 +174,7 @@ api/                          Vercel serverless functions
 src/
   components/                 Sabhi UI sections + pages
   context/                    Cart, Wishlist, Auth contexts
-  data.js                     Products, categories, site config
+  data.js                     Products, variants/pricing, categories, combo builder, site config
   store.js                    localStorage: accounts, orders, order status
   googleAuth.js               Google Sign-In (Firebase)
 public/                       Static assets + _headers (CSP)

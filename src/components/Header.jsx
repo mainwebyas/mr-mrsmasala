@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { getProducts } from "../adminStore";
+import ProductVisual from "./ProductVisual";
 import {
   ShoppingCart,
   Menu,
@@ -17,10 +18,18 @@ import {
 } from "lucide-react";
 
 const departments = [
-  { name: "Powdered Spices", slug: "single-spice", icon: "🌿", sub: ["Haldi Powder", "Lal Mirch Powder", "Dhaniya Powder", "Jeera Powder"] },
-  { name: "Blended Spices", slug: "blend", icon: "🍛", sub: ["Organic Garam Masala"] },
-  { name: "Combo Packs", slug: "combo", icon: "🎁", sub: ["Complete Organic Combo", "Free Delivery"] },
-  { name: "Offers", slug: "combo", icon: "🔥", sub: ["Combo me 25%+ Off", "Free Delivery ₹499+"] },
+  { name: "Sabut Masale", slug: "sabut", icon: "🌶️", sub: ["Sabut Haldi", "Sabut Jeera", "Dalchini", "Laung"] },
+  { name: "Pise Masale", slug: "pise", icon: "🥄", sub: ["Haldi Powder", "Lal Mirch", "Dhaniya", "Jeera"] },
+  { name: "Blends", slug: "blend", icon: "🍛", sub: ["Garam Masala", "Chana Masala", "Pav Bhaji", "Kitchen King"] },
+  { name: "Combo Packs", slug: "combo", icon: "🎁", sub: ["Complete Kitchen Combo", "Sabut Tadka Combo"] },
+];
+
+const SEARCH_CATEGORIES = [
+  { value: "", label: "All Categories" },
+  { value: "sabut", label: "Sabut Masale" },
+  { value: "pise", label: "Pise Masale" },
+  { value: "blend", label: "Blends" },
+  { value: "combo", label: "Combo Packs" },
 ];
 
 function normalize(str) {
@@ -36,7 +45,7 @@ export default function Header() {
   const { user } = useAuth();
   const [mobile, setMobile] = useState(false);
   const [deptOpen, setDeptOpen] = useState(false);
-  const [searchCat, setSearchCat] = useState("All Categories");
+  const [searchCat, setSearchCat] = useState("");
   const [searchQ, setSearchQ] = useState("");
   const [showSug, setShowSug] = useState(false);
   const searchRef = useRef(null);
@@ -75,17 +84,21 @@ export default function Header() {
         const q = searchQ.toLowerCase().trim();
         const qNorm = normalize(q);
         const name = p.name.toLowerCase();
+        const english = (p.englishName || "").toLowerCase();
         const hindi = (p.hindiName || "").toLowerCase();
         const tag = (p.tagline || "").toLowerCase();
         const cat = (p.category || "").toLowerCase();
         const nameNorm = normalize(p.name);
+        const englishNorm = normalize(p.englishName || "");
         const hindiNorm = normalize(p.hindiName || "");
         return (
           name.includes(q) ||
+          english.includes(q) ||
           hindi.includes(q) ||
           tag.includes(q) ||
           cat.includes(q) ||
           nameNorm.includes(qNorm) ||
+          englishNorm.includes(qNorm) ||
           hindiNorm.includes(qNorm)
         );
       }).slice(0, 5)
@@ -102,10 +115,13 @@ export default function Header() {
   }, []);
 
   const handleSearch = (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     setShowSug(false);
-    if (searchQ.trim()) navigate(`/products?search=${encodeURIComponent(searchQ)}`);
-    else navigate("/products");
+    const params = new URLSearchParams();
+    if (searchQ.trim()) params.set("search", searchQ.trim());
+    if (searchCat) params.set("category", searchCat);
+    const qs = params.toString();
+    navigate(qs ? `/products?${qs}` : "/products");
   };
 
   const onSelect = (slug) => {
@@ -185,11 +201,10 @@ export default function Header() {
           <form onSubmit={handleSearch} ref={searchRef} className="flex-1 max-w-[560px] hidden md:flex items-center mx-4 lg:mx-8 relative">
             <div className="flex w-full h-10 bg-white rounded overflow-hidden">
               <div className="relative hidden lg:flex">
-                <select value={searchCat} onChange={(e) => setSearchCat(e.target.value)} className="h-full pl-4 pr-8 text-xs font-medium text-[#555] bg-[#f5f5f5] border-r border-gray-200 outline-none cursor-pointer hover:bg-gray-100">
-                  <option>All Categories</option>
-                  <option>Powdered Spices</option>
-                  <option>Blended Spices</option>
-                  <option>Combo Packs</option>
+                <select value={searchCat} onChange={(e) => setSearchCat(e.target.value)} aria-label="Category filter" className="h-full pl-4 pr-8 text-xs font-medium text-[#555] bg-[#f5f5f5] border-r border-gray-200 outline-none cursor-pointer hover:bg-gray-100">
+                  {SEARCH_CATEGORIES.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
                 </select>
                 <ChevronDown className="w-3 h-3 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500" />
               </div>
@@ -198,7 +213,7 @@ export default function Header() {
                 value={searchQ}
                 onChange={(e) => { setSearchQ(e.target.value); setShowSug(true); }}
                 onFocus={() => setShowSug(true)}
-                placeholder="products"
+                placeholder="Search masale, blends, combos..."
                 className="flex-1 px-4 text-sm text-[#1a1a1a] placeholder:text-gray-400 outline-none"
               />
               <button type="submit" className="bg-[#16a34a] hover:bg-[#15803d] text-white px-6 flex items-center justify-center transition-colors">
@@ -214,7 +229,9 @@ export default function Header() {
                     onClick={() => onSelect(p.slug)}
                     className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 text-left border-b border-gray-100 last:border-0"
                   >
-                    <img src={p.image} alt={p.name} className="w-12 h-12 object-contain bg-gray-50 rounded border border-gray-100 flex-shrink-0" />
+                    <div className="w-12 h-12 bg-gray-50 rounded border border-gray-100 overflow-hidden flex-shrink-0">
+                      <ProductVisual product={p} imgClassName="w-full h-full object-contain" emojiClassName="text-2xl" />
+                    </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium text-[#1a1a1a] truncate">{p.name}</div>
                       <div className="text-xs text-gray-400 truncate">{p.hindiName} • {p.category}</div>
@@ -258,7 +275,7 @@ export default function Header() {
 
         {/* Mobile search with live */}
         <form onSubmit={handleSearch} ref={mobileSearchRef} className="md:hidden px-4 pb-3 flex gap-2 relative">
-          <input value={searchQ} onChange={(e) => { setSearchQ(e.target.value); setShowSug(true); }} onFocus={() => setShowSug(true)} placeholder="products" className="flex-1 h-10 px-4 rounded bg-white text-sm outline-none" />
+          <input value={searchQ} onChange={(e) => { setSearchQ(e.target.value); setShowSug(true); }} onFocus={() => setShowSug(true)} placeholder="Search masale, blends, combos..." className="flex-1 min-w-0 h-10 px-4 rounded bg-white text-sm outline-none" />
           <button type="submit" className="w-10 h-10 bg-[#16a34a] rounded flex items-center justify-center text-white shrink-0">
             <Search className="w-4 h-4" />
           </button>
@@ -266,7 +283,9 @@ export default function Header() {
             <div className="absolute top-full left-4 right-4 mt-1 bg-white rounded-lg shadow-xl border border-gray-200 overflow-hidden z-50">
               {filtered.map((p) => (
                 <button key={p.id} onClick={() => onSelect(p.slug)} className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 text-left border-b border-gray-100 last:border-0">
-                  <img src={p.image} alt={p.name} className="w-10 h-10 object-contain bg-gray-50 rounded border flex-shrink-0" />
+                  <div className="w-10 h-10 bg-gray-50 rounded border overflow-hidden flex-shrink-0">
+                    <ProductVisual product={p} imgClassName="w-full h-full object-contain" emojiClassName="text-xl" />
+                  </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium text-[#1a1a1a] truncate">{p.name}</div>
                     <div className="text-xs text-gray-400 truncate">{p.hindiName}</div>
@@ -280,15 +299,17 @@ export default function Header() {
       </div>
 
       <div className="bg-white border-b border-gray-200 hidden lg:block">
-        <div className="max-w-[1440px] mx-auto px-4 h-10 flex items-center gap-6 text-xs font-medium text-[#555]">
+        <div className="max-w-[1440px] mx-auto px-4 h-10 flex items-center gap-5 text-xs font-medium text-[#555]">
           <a href="/" onClick={handleHome} className="hover:text-[#16a34a] cursor-pointer">Home</a>
-          <Link to="/products" className="hover:text-[#16a34a]">Shop</Link>
+          <Link to="/products" className="hover:text-[#16a34a]">Shop All</Link>
+          <Link to="/products?category=sabut" className="hover:text-[#16a34a]">Sabut Masale</Link>
+          <Link to="/products?category=pise" className="hover:text-[#16a34a]">Pise Masale</Link>
+          <Link to="/products?category=blend" className="hover:text-[#16a34a]">Blends</Link>
+          <Link to="/products?category=combo" className="hover:text-[#16a34a]">Combos</Link>
           <Link to="/recipes" className="hover:text-[#16a34a]">Recipes</Link>
-          <a href="#categories" onClick={(e) => handleHashNav(e, "categories")} className="hover:text-[#16a34a] cursor-pointer">Categories</a>
           <a href="#why-us" onClick={(e) => handleHashNav(e, "why-us")} className="hover:text-[#16a34a] cursor-pointer">Why Us</a>
-          <a href="#testimonials" onClick={(e) => handleHashNav(e, "testimonials")} className="hover:text-[#16a34a] cursor-pointer">Reviews</a>
           <a href="#contact" onClick={(e) => handleHashNav(e, "contact")} className="hover:text-[#16a34a] cursor-pointer">Contact</a>
-          <span className="ml-auto flex items-center gap-2 text-[#1a1a1a]">
+          <span className="ml-auto hidden xl:flex items-center gap-2 text-[#1a1a1a]">
             <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" /> Free shipping on orders over ₹499
           </span>
         </div>

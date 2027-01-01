@@ -5,10 +5,9 @@ import { getProducts } from "../adminStore";
 import ProductVisual from "./ProductVisual";
 import { ArrowRight } from "lucide-react";
 
-const CATEGORY_ORDER = ["Sabut Masale", "Pise Masale", "Blend", "Combo"];
+const CATEGORY_ORDER = ["Sabut Masale", "Blend", "Combo"];
 const REPRESENTATIVE = {
   "Sabut Masale": "sabut-lal-mirch",
-  "Pise Masale": "haldi-powder",
   Blend: "garam-masala",
   Combo: "combo-set",
 };
@@ -37,7 +36,7 @@ export default function Categories() {
               Shop by Category
             </span>
             <h2 className="font-['Cormorant_Garamond'] text-3xl md:text-4xl font-bold text-[#1a1a1a] mt-1">
-              Sabut, Pise, Blends aur Combos
+              Sabut, Blends aur Combos
             </h2>
             <p className="text-sm text-gray-500 mt-2 max-w-2xl">
               Har category me 100g se 1kg tak pack sizes — apni rasoi ke hisaab se size chunein.
@@ -51,7 +50,7 @@ export default function Categories() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5">
           {cards.map(({ category, meta, count, from, product }) => (
             <Link
               key={category}

@@ -19,15 +19,13 @@ import {
 
 const departments = [
   { name: "Sabut Masale", slug: "sabut", icon: "🌶️", sub: ["Sabut Haldi", "Sabut Jeera", "Dalchini", "Laung"] },
-  { name: "Pise Masale", slug: "pise", icon: "🥄", sub: ["Haldi Powder", "Lal Mirch", "Dhaniya", "Jeera"] },
-  { name: "Blends", slug: "blend", icon: "🍛", sub: ["Garam Masala", "Chana Masala", "Pav Bhaji", "Kitchen King"] },
+  { name: "Blends", slug: "blend", icon: "🍛", sub: ["Garam Masala", "Haldi Powder", "Lal Mirch", "Jeera Powder"] },
   { name: "Combo Packs", slug: "combo", icon: "🎁", sub: ["Complete Kitchen Combo", "Sabut Tadka Combo"] },
 ];
 
 const SEARCH_CATEGORIES = [
   { value: "", label: "All Categories" },
   { value: "sabut", label: "Sabut Masale" },
-  { value: "pise", label: "Pise Masale" },
   { value: "blend", label: "Blends" },
   { value: "combo", label: "Combo Packs" },
 ];
@@ -303,7 +301,6 @@ export default function Header() {
           <a href="/" onClick={handleHome} className="hover:text-[#16a34a] cursor-pointer">Home</a>
           <Link to="/products" className="hover:text-[#16a34a]">Shop All</Link>
           <Link to="/products?category=sabut" className="hover:text-[#16a34a]">Sabut Masale</Link>
-          <Link to="/products?category=pise" className="hover:text-[#16a34a]">Pise Masale</Link>
           <Link to="/products?category=blend" className="hover:text-[#16a34a]">Blends</Link>
           <Link to="/products?category=combo" className="hover:text-[#16a34a]">Combos</Link>
           <Link to="/recipes" className="hover:text-[#16a34a]">Recipes</Link>

@@ -8,22 +8,21 @@ import { Search, X, ArrowRight, Gift, Package, ShieldCheck, Truck } from "lucide
 
 const CAT_PARAM_MAP = {
   sabut: "Sabut Masale",
-  pise: "Pise Masale",
+  pise: "Blend",
   blend: "Blend",
   combo: "Combo",
-  "single-spice": "Pise Masale",
+  "single-spice": "Blend",
   "whole-spice": "Sabut Masale",
 };
 
 const FILTER_TO_PARAM = {
   "Sabut Masale": "sabut",
-  "Pise Masale": "pise",
   Blend: "blend",
   Combo: "combo",
 };
 
-const GROUP_ORDER = ["Sabut Masale", "Pise Masale", "Blend", "Combo"];
-const HOME_LIMITS = { "Sabut Masale": 8, "Pise Masale": 8, Blend: 4, Combo: 4 };
+const GROUP_ORDER = ["Sabut Masale", "Blend", "Combo"];
+const HOME_LIMITS = { "Sabut Masale": 8, Blend: 8, Combo: 4 };
 
 function normalize(str) {
   return String(str || "").toLowerCase().replace(/aa/g, "a").replace(/ee/g, "i").replace(/\s+/g, "");
@@ -91,9 +90,9 @@ export default function ProductsPage() {
   const sabutCardProduct =
     allProducts.find((p) => p.slug === "sabut-lal-mirch") ||
     allProducts.find((p) => p.category === "Sabut Masale");
-  const piseCardProduct =
+  const blendCardProduct =
     allProducts.find((p) => p.slug === "haldi-powder") ||
-    allProducts.find((p) => p.category === "Pise Masale");
+    allProducts.find((p) => p.category === "Blend");
 
   const startingPrice = (category) => {
     const list = allProducts.filter((p) => p.category === category);
@@ -160,10 +159,10 @@ export default function ProductsPage() {
                 100% Pure Masala Collection
               </span>
               <h2 className="font-['Cormorant_Garamond'] text-3xl md:text-4xl font-bold text-[#1a1a1a] mt-1">
-                Sabut Masale, Pise Masale &amp; Combo Packs
+                Sabut Masale, Blends &amp; Combo Packs
               </h2>
               <p className="text-sm text-gray-500 mt-2 max-w-2xl">
-                {allProducts.length} products — har masala 100g se 1kg tak. Khade masale, taaza pise masale,
+                {allProducts.length} products — har masala 100g se 1kg tak. Khade masale,
                 signature blends aur value combo packs, sab ek jagah.
               </p>
             </div>
@@ -180,16 +179,16 @@ export default function ProductsPage() {
               100% Pure • FSSAI Certified
             </span>
             <h1 className="font-['Cormorant_Garamond'] text-4xl md:text-5xl font-bold text-[#1a1a1a] mt-2 leading-tight">
-              Sabut se Pise tak — <span className="text-[#16a34a]">har zaike ka masala</span>
+              Sabut se Blend tak — <span className="text-[#16a34a]">har zaike ka masala</span>
             </h1>
             <p className="text-sm md:text-[15px] text-gray-600 mt-3 leading-relaxed">
-              Sabut Masale, Pise Masale, signature blends aur combo packs — sab 100g se 1kg tak.
+              Sabut Masale, signature blends aur combo packs — sab 100g se 1kg tak.
               COD aur online payment (UPI / Card) dono available hain.
             </p>
           </div>
         )}
 
-        {/* Sabut vs Pise — separate sides */}
+        {/* Sabut vs Blends — separate sides */}
         {showingGroups && (
           <div className="grid md:grid-cols-2 gap-4 mb-5">
             <Link
@@ -225,34 +224,34 @@ export default function ProductsPage() {
             </Link>
 
             <Link
-              to="/products?category=pise"
+              to="/products?category=blend"
               className="group relative overflow-hidden rounded-3xl border border-[#cfe8d5] bg-gradient-to-br from-[#f8fdf8] via-[#f0fdf4] to-[#dcfce7] p-5 sm:p-6 min-h-[190px] flex items-center justify-between gap-4 hover:shadow-xl transition-all"
             >
               <div className="relative z-10 max-w-[65%]">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#15803d] bg-white/80 border border-[#cfe8d5] rounded-full px-2.5 py-1">
-                  Ground Spices
+                  Signature Blends
                 </span>
                 <h3 className="font-['Cormorant_Garamond'] text-3xl sm:text-4xl font-bold text-[#14351f] mt-2 leading-none">
-                  Pise Masale
+                  Blends
                 </h3>
                 <p className="text-xs sm:text-sm text-[#3f6b4c] mt-2 leading-relaxed">
-                  Taaza peese masale — roz ki sabzi, dal aur tadke ke liye.
+                  Ready-to-use masala blends aur powder masale — roz ki rasoi ke liye.
                 </p>
                 <div className="flex flex-wrap items-center gap-2 mt-4 text-[11px] font-semibold">
                   <span className="bg-white/80 border border-[#cfe8d5] text-[#166534] px-2.5 py-1 rounded-full">
-                    {counts["Pise Masale"] || 0} products
+                    {counts.Blend || 0} products
                   </span>
                   <span className="bg-white/80 border border-[#cfe8d5] text-[#166534] px-2.5 py-1 rounded-full">
-                    from ₹{startingPrice("Pise Masale")}
+                    from ₹{startingPrice("Blend")}
                   </span>
                 </div>
                 <span className="inline-flex items-center gap-1.5 mt-4 text-xs font-bold text-[#15803d]">
-                  Explore Pise Masale
+                  Explore Blends
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </span>
               </div>
               <div className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-2xl overflow-hidden border border-white/80 shadow-lg shrink-0 -rotate-2 group-hover:rotate-0 transition-transform bg-white">
-                <ProductVisual product={piseCardProduct} imgClassName="w-full h-full object-contain p-2" emojiClassName="text-5xl sm:text-6xl" />
+                <ProductVisual product={blendCardProduct} imgClassName="w-full h-full object-contain p-2" emojiClassName="text-5xl sm:text-6xl" />
               </div>
             </Link>
           </div>

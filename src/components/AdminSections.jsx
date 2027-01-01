@@ -20,7 +20,7 @@ import { formatDate } from "../store";
 import { WEIGHT_VARIANTS, getVariants } from "../data";
 import { SectionTitle, Empty, Btn, Field, inputCls, Stars } from "./admin-ui";
 
-const CATS = ["Sabut Masale", "Pise Masale", "Blend", "Combo"];
+const CATS = ["Sabut Masale", "Blend", "Combo"];
 
 const blankProduct = () => ({
   id: "p" + Date.now(),
@@ -37,7 +37,7 @@ const blankProduct = () => ({
   benefits: [],
   variants: WEIGHT_VARIANTS.map((v) => ({ weight: v.weight, price: "", originalPrice: "" })),
   inStock: true,
-  category: "Pise Masale",
+  category: "Blend",
 });
 
 export function ProductsTab({ refreshKey, bump }) {
@@ -168,7 +168,7 @@ export function ProductsTab({ refreshKey, bump }) {
         sub={
           productsCustomized()
             ? "Ye changes sirf is browser me dikh rahe hain. Live site ke liye catalog update deploy hota hai."
-            : "Default catalog: Sabut Masale, Pise Masale, Blends aur Combos — har product 100g se 1kg tak."
+            : "Default catalog: Sabut Masale, Blends aur Combos - har product 100g se 1kg tak."
         }
         right={
           <div className="flex gap-2">

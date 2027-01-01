@@ -90,10 +90,10 @@ function NotFound() {
   );
 }
 
-const DEFAULT_TITLE = "Mr & Mrs Masala | Sabut Masale, Pise Masale & Combo Packs";
+const DEFAULT_TITLE = "Mr & Mrs Masala | Sabut Masale, Blends & Combo Packs";
 const ROUTE_TITLES = {
   "/": DEFAULT_TITLE,
-  "/products": "Sabut Masale, Pise Masale & Combo Packs | Mr & Mrs Masala",
+  "/products": "Sabut Masale, Blends & Combo Packs | Mr & Mrs Masala",
   "/recipes": "Recipes | Mr & Mrs Masala Kitchen",
   "/shipping": "Shipping Policy | Mr & Mrs Masala",
   "/terms": "Terms of Service | Mr & Mrs Masala",

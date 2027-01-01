@@ -29,12 +29,6 @@ const BADGES_BY_CATEGORY = {
     { icon: BadgeCheck, label: "FSSAI Certified" },
     { icon: ShieldCheck, label: "No Artificial Colour" },
   ],
-  "Pise Masale": [
-    { icon: Leaf, label: "100% Pure" },
-    { icon: Cog, label: "Small Batch Grinding" },
-    { icon: BadgeCheck, label: "FSSAI Certified" },
-    { icon: ShieldCheck, label: "No Artificial Colour" },
-  ],
   Blend: [
     { icon: Leaf, label: "100% Pure" },
     { icon: Cog, label: "Small Batch Blending" },
@@ -52,8 +46,6 @@ const BADGES_BY_CATEGORY = {
 const USAGE_BY_CATEGORY = {
   "Sabut Masale":
     "Tadke ke liye garam tel/ghee me daal kar halka bhunein. Biryani, pulao ya gravy me tadke ke saath use karein; ghar par taaza powder chahiye to halka bhun kar pees lein.",
-  "Pise Masale":
-    "½–1 chammach per dish, swad anusar. Tadka ya gravy me daalne se pehle halka sa bhunein — khushboo double ho jaati hai.",
   Blend:
     "1–2 chammach per dish, swad anusar. Sabzi ya gravy ke end me daal kar 2–3 minute dhimmi aanch par pakayein taaki masala khul jaye.",
   Combo:
@@ -123,8 +115,8 @@ export default function ProductDetail() {
     `Hi Mr & Mrs Masala! 👋\n\nMujhe yeh order karna hai:\n\n*${product.name}* (${product.hindiName})\nQuantity: ${qty}\nPrice: ₹${price} x ${qty} = ₹${total}\nPack size: ${variant.weight}\n\nKripya delivery details bhejen. 🙏`
   )}`;
 
-  const purityBadges = BADGES_BY_CATEGORY[product.category] || BADGES_BY_CATEGORY["Pise Masale"];
-  const usageText = USAGE_BY_CATEGORY[product.category] || USAGE_BY_CATEGORY["Pise Masale"];
+  const purityBadges = BADGES_BY_CATEGORY[product.category] || BADGES_BY_CATEGORY["Blend"];
+  const usageText = USAGE_BY_CATEGORY[product.category] || USAGE_BY_CATEGORY["Blend"];
 
   return (
     <section className="min-h-screen bg-white pt-[136px] lg:pt-[158px] pb-16">

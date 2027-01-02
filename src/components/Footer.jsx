@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { siteConfig } from "../data";
-import { MapPin, Phone, Mail, Instagram, Facebook, Youtube, Leaf, PackageCheck, BadgeCheck, ShieldCheck } from "lucide-react";
+import { MapPin, Phone, Mail, Instagram, Facebook, Youtube, Leaf, PackageCheck, ShieldCheck } from "lucide-react";
 
 const NEWS_KEY = "os_newsletter";
 
@@ -149,6 +149,19 @@ export default function Footer() {
                 </a>
               </div>
             </div>
+            <div className="mt-5 inline-flex items-center gap-2.5 rounded-lg bg-white px-3 py-2">
+              <img
+                src="/fssai-logo-color.png"
+                alt="FSSAI — Food Safety and Standards Authority of India"
+                width="234"
+                height="80"
+                className="h-10 w-auto"
+              />
+              <span className="text-[10px] leading-snug text-[#1a1a1a] font-semibold">
+                FSSAI Registered
+                <span className="block font-normal text-[#555]">Reg. No. {siteConfig.fssaiRegNo}</span>
+              </span>
+            </div>
           </div>
 
           {/* Useful Link */}
@@ -215,7 +228,14 @@ export default function Footer() {
             <PackageCheck className="w-4 h-4 text-[#22c55e]" /> Hygienic Airtight Packing
           </span>
           <span className="inline-flex items-center gap-2">
-            <BadgeCheck className="w-4 h-4 text-[#22c55e]" /> FSSAI Registered · Reg. No. {siteConfig.fssaiRegNo}
+            <img
+              src="/fssai-logo-white.png"
+              alt="FSSAI"
+              width="238"
+              height="90"
+              className="h-7 w-auto"
+            />
+            FSSAI Registered · Reg. No. {siteConfig.fssaiRegNo}
           </span>
           <span className="inline-flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#22c55e]" /> 100% Secure Payments

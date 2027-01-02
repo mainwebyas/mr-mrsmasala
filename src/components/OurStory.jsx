@@ -68,7 +68,14 @@ export default function OurStory() {
                 <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" /> Own Manufacturing Plant
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#d4a437]" /> FSSAI Registered
+                <img
+                  src="/fssai-logo-color.png"
+                  alt="FSSAI"
+                  width="234"
+                  height="80"
+                  className="h-5 w-auto"
+                />
+                FSSAI Registered
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" /> Freshly Ground in Small Batches

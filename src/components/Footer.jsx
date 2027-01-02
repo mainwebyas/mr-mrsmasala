@@ -215,7 +215,7 @@ export default function Footer() {
             <PackageCheck className="w-4 h-4 text-[#22c55e]" /> Hygienic Airtight Packing
           </span>
           <span className="inline-flex items-center gap-2">
-            <BadgeCheck className="w-4 h-4 text-[#22c55e]" /> FSSAI Certified
+            <BadgeCheck className="w-4 h-4 text-[#22c55e]" /> FSSAI Registered · Reg. No. {siteConfig.fssaiRegNo}
           </span>
           <span className="inline-flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#22c55e]" /> 100% Secure Payments

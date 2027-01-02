@@ -7,6 +7,7 @@ export const siteConfig = {
     youtube: "https://www.youtube.com/@Mr-MrsMasala",
   },
   address: "Mr & Mrs Masala Spices, India",
+  fssaiRegNo: "22726105002406",
 };
 
 // Har product ke 4 pack sizes — 100g se 1kg tak.
@@ -627,7 +628,7 @@ const blends = [
     shortDesc: "Khushboo wale masalon ka classic garam masala blend.",
     description:
       "Har tarah ke masalon ka classic blend — biryani, paneer, dal ya kisi bhi special recipe ke liye bas ek chammach kaafi hai. Khushboo ko barkarar rakhne ke liye airtight zip-lock pack me.",
-    benefits: ["Blend of 12+ spices", "Hand-blended", "FSSAI certified", "No MSG or artificial additives"],
+    benefits: ["Blend of 12+ spices", "Hand-blended", "FSSAI registered", "No MSG or artificial additives"],
   },
   {
     id: 35,
@@ -643,7 +644,7 @@ const blends = [
     shortDesc: "Chole, kale chane aur chana chaat ke liye balanced masala blend.",
     description:
       "Chole, kale chane aur chana chaat ke liye balanced blend — jeera, dhaniya, amchur aur garam masala ke notes ke saath. Ek chammach se gravy ka swad poora ho jaata hai.",
-    benefits: ["Balanced spice blend", "No added colour", "FSSAI certified"],
+    benefits: ["Balanced spice blend", "No added colour", "FSSAI registered"],
   },
   {
     id: 36,
@@ -659,7 +660,7 @@ const blends = [
     shortDesc: "Khushboo bhara pav bhaji masala — restaurant jaisa swad ghar par.",
     description:
       "Mumbai-style pav bhaji ke liye khushboo bhara blend — sabzi ke swad ko restaurant jaisa banaye. Makkhan aur pav ke saath serve karein, swad double ho jayega.",
-    benefits: ["Restaurant-style blend", "No added colour", "FSSAI certified"],
+    benefits: ["Restaurant-style blend", "No added colour", "FSSAI registered"],
   },
   {
     id: 37,
@@ -675,7 +676,7 @@ const blends = [
     shortDesc: "Mild aur khushboo bhara blend — aloo, gobhi, bhindi aur mix veg ke liye.",
     description:
       "Roz ki sabziyon ke liye mild aur khushboo bhara blend — aloo, gobhi, bhindi aur mix veg ke liye. Har sabzi me alag swad laane ke liye ek handy masala.",
-    benefits: ["Mild everyday blend", "No added colour", "FSSAI certified"],
+    benefits: ["Mild everyday blend", "No added colour", "FSSAI registered"],
   },
   {
     id: 38,
@@ -691,7 +692,7 @@ const blends = [
     shortDesc: "Sabzi, paneer, pulses aur gravy ke liye all-rounder blend.",
     description:
       "Sabzi, paneer, pulses aur gravy ke liye all-rounder blend — ek chammach me poora swad. Jab confusion ho ki kaunsa masala daalein, tab Kitchen King kaam aa jaata hai.",
-    benefits: ["All-rounder blend", "No added colour", "FSSAI certified"],
+    benefits: ["All-rounder blend", "No added colour", "FSSAI registered"],
   },
   {
     id: 39,
@@ -707,7 +708,7 @@ const blends = [
     shortDesc: "Chaat, fruit, salad aur dahi ke liye khatta-teekha blend.",
     description:
       "Chaat, fruit, salad aur dahi ke liye khatta-teekha blend — amchur aur masalon ke saath. Thodi si chhidak se hari chutney aur dahi ke swad me jaan aa jaati hai.",
-    benefits: ["Tangy chaat blend", "No added colour", "FSSAI certified"],
+    benefits: ["Tangy chaat blend", "No added colour", "FSSAI registered"],
   },
   {
     id: 40,
@@ -723,7 +724,7 @@ const blends = [
     shortDesc: "Biryani aur pulao ke liye rich, aromatic masala blend.",
     description:
       "Biryani aur pulao ke liye rich, aromatic blend — dalchini, elaichi, jeera aur garam masala ke notes. Chawal aur sabzi ke saath ek chammach daal kar dum lagayein.",
-    benefits: ["Rich aromatic blend", "No added colour", "FSSAI certified"],
+    benefits: ["Rich aromatic blend", "No added colour", "FSSAI registered"],
   },
   {
     id: 41,
@@ -739,7 +740,7 @@ const blends = [
     shortDesc: "Sambhar ke liye khushboo bhara blend — dal, imli aur sabziyon ke saath.",
     description:
       "South Indian sambhar ke liye khushboo bhara blend — dal, imli aur sabziyon ke saath. Idli, dosa ya uttapam ke saath ghar par hi restaurant jaisa sambhar banaayein.",
-    benefits: ["South Indian style blend", "No added colour", "FSSAI certified"],
+    benefits: ["South Indian style blend", "No added colour", "FSSAI registered"],
   },
 ].map(makeProduct);
 
@@ -914,7 +915,7 @@ export const trustCards = [
   { icon: "🏭", title: "Khud ki Manufacturing", desc: "Hamara apna plant hai — masale seedha hamare factory me piste hain, kisi se outsource nahi. Isliye quality pe full control." },
   { icon: "✅", title: "100% Pure & Chemical-Free", desc: "Koi bhi artificial color, preservative ya milawat nahi. Jo milta hai woh sirf shuddh masala hai — biryani bhi puchti hai." },
   { icon: "🌾", title: "Direct Organic Farms se", desc: "Hamare kisan directly organic farming karte hain. Bicholiye nahi, isliye fresh aur sasta — dono milega." },
-  { icon: "📋", title: "FSSAI Certified", desc: "Government approved quality standards ke anusar banaya jata hai. Aap bharose ke saath use kar sakte ho." },
+  { icon: "📋", title: "FSSAI Registered", desc: "FSSAI Registration No. 22726105002406 ke tahat registered food business. Aap bharose ke saath use kar sakte ho." },
   { icon: "🌿", title: "Chhoti Batches Me Fresh Grinding", desc: "Har masala chhoti-chhoti batches me pisa jata hai — taaki khushboo aur swad dono taaza rahein." },
   { icon: "📦", title: "Hygienic Packaging", desc: "Transparent zip-lock pouch me packing — freshness bani rahe, khushboo ude nahi. Har pack par brand logo." },
   { icon: "🚚", title: "Free Delivery ₹499 se zyada", desc: "₹499 se upar ka order ho to delivery free hai. Seedha aapke darwaze tak — koi hidden charges nahi." },

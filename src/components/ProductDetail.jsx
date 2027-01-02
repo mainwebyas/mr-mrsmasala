@@ -26,19 +26,19 @@ const BADGES_BY_CATEGORY = {
   "Sabut Masale": [
     { icon: Leaf, label: "100% Pure" },
     { icon: PackageCheck, label: "Whole Spices" },
-    { icon: BadgeCheck, label: "FSSAI Certified" },
+    { icon: BadgeCheck, label: "FSSAI Registered" },
     { icon: ShieldCheck, label: "No Artificial Colour" },
   ],
   Blend: [
     { icon: Leaf, label: "100% Pure" },
     { icon: Cog, label: "Small Batch Blending" },
-    { icon: BadgeCheck, label: "FSSAI Certified" },
+    { icon: BadgeCheck, label: "FSSAI Registered" },
     { icon: ShieldCheck, label: "No Added Colour" },
   ],
   Combo: [
     { icon: Leaf, label: "100% Pure" },
     { icon: Sparkles, label: "Curated Bundle" },
-    { icon: BadgeCheck, label: "FSSAI Certified" },
+    { icon: BadgeCheck, label: "FSSAI Registered" },
     { icon: PackageCheck, label: "Zip-lock Freshness" },
   ],
 };
@@ -76,7 +76,7 @@ export default function ProductDetail() {
     if (meta) {
       meta.setAttribute(
         "content",
-        `${product.name} (${range}) — ${product.tagline}. 100% pure aur FSSAI certified masala, 100g se 1kg packs tak.`
+        `${product.name} (${range}) — ${product.tagline}. 100% pure aur FSSAI registered masala, 100g se 1kg packs tak.`
       );
     }
     return () => {

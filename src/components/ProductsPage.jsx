@@ -176,7 +176,7 @@ export default function ProductsPage() {
         ) : (
           <div className="mb-8 max-w-3xl">
             <span className="text-[#16a34a] text-xs font-bold uppercase tracking-[0.18em]">
-              100% Pure • FSSAI Certified
+              100% Pure • FSSAI Registered
             </span>
             <h1 className="font-['Cormorant_Garamond'] text-4xl md:text-5xl font-bold text-[#1a1a1a] mt-2 leading-tight">
               Sabut se Blend tak — <span className="text-[#16a34a]">har zaike ka masala</span>

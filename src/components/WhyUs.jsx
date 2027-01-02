@@ -55,7 +55,7 @@ export default function WhyUs() {
 
         <div className="mt-16 bg-white rounded-2xl border border-gray-100 p-8 sm:p-10">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {["Hamara Apna Manufacturing Plant", "Koi Bhi Artificial Color Nahi", "FSSAI Approved Quality", "Chhoti Batches Me Fresh Grinding"].map((item, i) => (
+            {["Hamara Apna Manufacturing Plant", "Koi Bhi Artificial Color Nahi", "FSSAI Registered Business", "Chhoti Batches Me Fresh Grinding"].map((item, i) => (
               <div key={i} className="flex items-center gap-3">
                 <div className="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center flex-shrink-0">
                   <Check className="w-4 h-4 text-green-600" />
